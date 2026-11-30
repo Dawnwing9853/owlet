@@ -210,6 +210,16 @@ Save each report as `docs/reports/phase-N.md` with screenshots in `docs/screensh
 ## Notes for later phases
 - P3: `newId` only makes `p` / `b` / `i` ids; loans and repayments need their own.
 - P3: an invalid `myPromptPayId` quarantines the whole settings object and loses `lastBackupAt` too. Quarantine only the bad field.
+- P5: add a test for renaming a friend stored at position 0 (`index < 0` in `renamePerson`); app-written data always has me first, but an imported file may not.
+- P5: load (and so import) does not yet check that a bill total is at most ฿999,999,999.99, or that `servicePct` has at most 2 decimals. Saving does. Add both before import.
+- Deferred from P2, no phase set yet (from `/impeccable critique` and `/impeccable audit`; the full critique is only on the owner's laptop in `.impeccable/critique/`):
+  - Step รายการ does not show the items total and the service charge.
+  - Hard to see who isn't sharing anything.
+  - Unselected solid person chips look as strong as selected ones (the ring and tick help).
+  - No shortcuts on the payers side. Outside this spec: ask the owner before building.
+  - Small: adding a duplicate name on หารบิล is not warned about; nothing says a half-typed bill was set aside; ใครหาร has no "next" button; "หารเท่าทั้งบิล" reads oddly as an item name.
+  - The pinned bar on หารบิล covers 19–26% of the screen normally, 43–60% in landscape (740x360) and 50–78% at 200% text. Content can still be scrolled to.
+- DESIGN.md: its descriptive wording (e.g. "The receipt you can check") was written by the agent; confirm it with the owner.
 
 ## Non-goals (don't build)
 Accounts/login, backend, multi-user sync, multiple currencies, receipt OCR, notifications, percentage/share-based splits.
