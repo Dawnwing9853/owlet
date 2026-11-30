@@ -25,7 +25,7 @@ Do NOT also install Anthropic's `frontend-design` plugin: it overlaps with Impec
 - `zod` for validating stored/imported data
 - `qrcode` (npm) to render QR, `html-to-image` to export the receipt as PNG
 - `vite-plugin-pwa` for manifest + offline
-- Font: **Mitr** (rounded, loopless Thai) self-hosted via `@fontsource/mitr` so it works offline
+- Fonts, self-hosted so they work offline: **Mitr** (rounded, loopless Thai) via `@fontsource/mitr`, plus **Noto Sans Thai** via `@fontsource/noto-sans-thai` for money amounts
 - Deploy: GitHub Pages via GitHub Actions
 
 ## Folder layout
@@ -38,18 +38,21 @@ src/ui/         shared components (Receipt, Chip, MoneyInput, BottomNav…)
 
 ## Money rules (non-negotiable)
 - All money is **integer satang** (`type Satang = number`). Never floats. Convert only at input/display.
+- Input: `.` is the only decimal mark; `,` is only a thousands separator (`1500` and `1,500` are ฿1,500.00; `0.50` is ฿0.50). Invalid input such as `1,5` shows an inline error. A money field is never silently blanked or read as 0.
 - Display: always 2 decimals, `฿1,234.00` (en-US digits, Thai UI text). This applies everywhere amounts are shown.
 - Every split uses **largest-remainder** distribution so parts always sum exactly to the whole. Ties go to the smaller `personId`.
 - Balances are **never stored**; they are always derived from entries.
 
 ## Data model
 ```ts
-Person   { id, name, isMe: boolean, archived?: boolean }
+Person   { id, name, isMe: boolean, archived?: boolean,
+           needsName?: boolean /*recreated without a name*/, colorSlot?: number /*0-29, never a hex value*/ }
 Group    { id, name, memberIds: string[], createdAt /*epoch ms*/, archived?: boolean, simplify?: boolean }
-BillItem { id, name, price: Satang, sharedBy: string[] }   // personIds
+BillItem { id, name, price: Satang, sharedBy: string[], // personIds
+           followsPeople?: boolean /*made by หารเท่าทั้งบิล: sharers follow the bill's people*/ }
 Bill     { kind:'bill', id, title, date, groupId?: string,
            items: BillItem[], payers: Record<personId, Satang>,
-           servicePct: number /*default 10, toggle*/, vat: boolean /*7%*/,
+           servicePct: number /*default 10, toggle*/, vat: boolean /*7%, default off*/,
            discount: Satang, note?: string,
            // snapshot computed at save time — ledger uses this (with payers), so history never changes if the algorithm changes:
            owed: Record<personId, Satang> }
@@ -66,12 +69,14 @@ Order, per person:
 2. Discount spread proportionally to subtotals.
 3. Service charge % on (subtotal − discount), if enabled. Calculated once on the bill total, rounded half-up to the satang, then split in proportion to each person's (subtotal − discount).
 4. VAT 7% on (subtotal − discount + service), if enabled. Calculated once on the bill total, rounded half-up to the satang, then split in proportion to each person's (subtotal − discount + service).
+- The VAT switch is labelled "บวก VAT 7%" and is **off by default**. For printed prices that already include VAT, leave it off.
 - There is no round-up to whole baht.
 - Multiple payers: user enters how much each paid. Default = me paid everything. Block save if Σpayers ≠ bill total, showing the difference.
 - Also block save: no items, discount larger than the items total, negative or non-integer amounts. 0-baht items are allowed.
 - Limits: each amount, and the bill total, is at most ฿999,999,999.99. Service charge is 0–100%.
 - Items with nobody in `sharedBy` → warning, block save.
-- No separate "equal split" mode: one item shared by everyone covers it. Add a quick action "หารเท่าทั้งบิล" that creates one item with all participants.
+- The bill total counts **every item with a valid price**, shared or not, so it can be checked against the receipt while typing. Per-person amounts cover shared items only; the rest is shown as "ยังไม่มีคนหาร".
+- No separate "equal split" mode: one item shared by everyone covers it. Add a quick action "หารเท่าทั้งบิล" that creates one item with all participants. That item **follows the bill's people** (`followsPeople`): anyone added to or removed from the bill later is added to or removed from it too, also when the saved bill is edited. The first change to its sharers by hand (a chip, "ทุกคน", "ล้าง" or a bulk change) stops this for good. Changing its name or price does not.
 
 ## Ledger (src/domain/ledger.ts)
 - Per entry, compute each person's net (paid − owed; for a bill, paid = `payers`). Within a bill, debtors owe creditors proportionally to what each creditor is still owed, one debtor at a time in `personId` order, so every debtor and creditor total matches exactly. Loans/repays are direct pairs.
@@ -89,9 +94,26 @@ Order, per person:
 ## Screens (Thai UI, bottom nav)
 1. **ยอดค้าง** (home): two big numbers "คนอื่นติดเรา ฿…" / "เราติดคนอื่น ฿…" (debt rust). List per person (all groups combined). Tap a person → detail: entries, breakdown by group, actions: บันทึกคืนเงิน (partial allowed), แสดง QR, คัดลอกข้อความทวง. Button "+ บันทึกยืมเงิน".
 2. **หารบิล**: title, optional group, participants (chips; add new friend inline), items (name, price, who shares — chips + "ทุกคน"), quick chips (อาหาร, เครื่องดื่ม, เบียร์, เหล้า, มิกเซอร์, น้ำแข็ง, ของหวาน), toggles: Service charge %, VAT 7%, ส่วนลด ฿. Payers section. Live **receipt preview** with per-person totals and per-item breakdown. Save → goes into ledger. Edit/delete from history.
+   - Two steps on one screen, switchable at any time: **รายการ** (title, date, people, item lines, หารเท่าทั้งบิล, service, VAT, discount) and **ใครหาร** (who shares each item, payers, receipt).
+   - A bar pinned at the bottom always shows the grand total, what still blocks saving, and save. Pressing save while blocked goes to the problem.
+   - The date starts as today and can be changed.
+   - "เรา" is in the people from the start. A new item has **nobody** sharing it (except หารเท่าทั้งบิล).
+   - Several items can be ticked and given people at once ("ทุกคน" or "เลือกคน…"). This **replaces** who shared them.
+   - Removing a person removes them from every item and from the payers, after asking if they were used.
+   - "ทุกคน" stores the people at that moment. A person added later is not added to old items; the label becomes e.g. "10 จาก 11 คน". The one exception is an item made by หารเท่าทั้งบิล, marked "ตามคนในบิล" while it follows.
+   - ใครมาบ้าง has "เลือกทุกคน" (shown from two friends up), which adds every friend who isn't in the bill. It then reads "มาครบทุกคนแล้ว".
+   - Deleting a row that holds something, and giving several ticked items people at once, show an "เลิกทำ" bar above the total. It undoes that one change, and goes away on any later change or on save. There is no autosaved draft: reloading loses an unsaved bill.
+   - A mistyped payment is named ("ยอดจ่ายของ ต้น พิมพ์ผิด"), and pressing save goes to that field. While editing, the button reads "บันทึกการแก้".
+   - Payers start as "เราจ่ายหมด", which follows the total.
+   - The receipt is at the end of ใครหาร on a phone, and a right column on wide screens.
+   - No note field and no group picker (until P4).
 3. **กลุ่ม**: list, create, detail (members, entries, balances inside the group, simplify toggle, archive).
 4. **สรุปเดือน**: month picker; numbers + simple CSS/SVG bars: ส่วนที่เรากินจริง (my owed), เงินที่ควักออกไป (my `payers` amounts in bills + money lent), ให้ยืม / ได้คืน, breakdown by group.
-5. **ตั้งค่า**: friends (rename, archive — can't archive with non-zero balance), my PromptPay ID, backup, history list.
+5. **ตั้งค่า**: friends (rename, archive — can't archive with non-zero balance), friend rename is built in P2 (archive comes later), my PromptPay ID (after entering it, ask me to scan my own QR and check the payee name my bank app shows; P3), backup, history list.
+   - Two sub-tabs: **ประวัติ** (shown first) and **เพื่อน**. A bottom nav has หารบิล and ตั้งค่า; switching keeps a half-typed bill. On touch screens the nav hides while typing in a field.
+   - ประวัติ: saved bills, newest date first, with title, date, head count and total. A row opens the receipt **as saved** (from the `owed` snapshot), with แก้ and ลบ above it. Delete asks first, naming the bill and total.
+   - แก้ opens the bill on หารบิล with "กำลังแก้ …" and เลิกแก้. A half-typed new bill is set aside and comes back after saving or cancelling (kept only while the app is open); both return to ประวัติ. Unsaved changes to an edit are only dropped after asking. Deleting the bill being edited ends the edit.
+   - เพื่อน: friends as colour chips with แก้ชื่อ inline; the colour stays. People who still need a name come first, marked. "เรา" isn't listed. A duplicate name is warned about but allowed. Friends are added on หารบิล only.
 
 ## Sharing
 - Text: copy to clipboard + LINE share link (check LINE's current share URL format). Text = title, total, each person's amount, my PromptPay.
@@ -100,13 +122,22 @@ Order, per person:
 ## Storage & backup
 - localStorage through one repository module; zod-validate on load; `schemaVersion` + migration functions.
 - Call `navigator.storage.persist()` on first run.
+- Load and import use the same checks: every bill has Σ`payers` = Σ`owed`, every date is a real `YYYY-MM-DD` date, every amount is within limits. `owed` is never recalculated on load.
+- A record that fails is quarantined with a Thai message, the rest still loads, and its raw data is kept through later saves. If the whole store can't be read, or comes from a newer app version, nothing is overwritten and a recovery screen is shown.
+- A bill can only be saved through the repository, which computes `owed` with `finalizeBill`.
+- An error boundary shows a recovery screen (export raw data, reset after confirming) instead of a blank page.
+- My own person record always has the id `me`.
+- Every person id in a bill (`items[].sharedBy`, `payers`, `owed`), loan, repayment and group `memberIds` must exist in `people`. If one is missing on load, recreate that person under the same id; never quarantine the money entry. Reuse the name from a quarantined record of that person if it has a usable one, otherwise use "(ไม่ทราบชื่อ)" with `needsName`, so it can be renamed in ตั้งค่า. A bill can only be saved with people who exist.
+- An unknown `groupId` counts as "ไม่มีกลุ่ม"; the stored value is kept.
+- While anything is quarantined, a permanent banner appears wherever money is shown: "มี X รายการที่อ่านไม่ได้ ยอดอาจไม่ครบ", with the details and a raw-data export. There is no way to delete quarantined records yet.
+- `colorSlot` and `needsName` are hints: an invalid value is dropped and never quarantines a person.
 - Export JSON `{ schemaVersion, exportedAt, data }`; Import: validate, show counts preview, confirm, replace.
 - Banner "ยังไม่ได้ backup มา X วัน" when lastBackupAt > 7 days (dismissable for a day).
 
 ## Design brief: "detective owl, minimal receipt" (input for Impeccable, not a substitute for it)
 Feed this into `/impeccable init` and `/impeccable shape`. Impeccable may refine details, but these are fixed constraints:
 - Register: **product** (app UI / tool), not brand/marketing.
-- Users: me, a Thai university student, using it on my phone at the restaurant table, often one-handed, in a hurry. Speed of entering a bill matters more than visual flair.
+- Users: me, a Thai university student, on my phone. I mostly enter bills at home later, from the receipt or a photo of it; sometimes at the restaurant table, one-handed and in a hurry, which must still work. A typical bill has 9 or more people, splitting a mix of shared-by-everyone items and items only some people had. Priority: easy to enter completely and check against the receipt, then speed. Both matter more than visual flair.
 - **Light mode only** (intentional — tell Impeccable so it doesn't flag missing dark mode). Set `color-scheme: light`.
 - Palette (owl feathers + gold coins). All text pairs below pass WCAG AA on the background:
   | Token | Hex | Use |
@@ -114,18 +145,27 @@ Feed this into `/impeccable init` and `/impeccable shape`. Impeccable may refine
   | bg (parchment) | `#FBF7F1` | page background — near-white, NOT yellow cream |
   | ink (espresso) | `#2B1D14` | body text (15.3:1) |
   | primary (owl brown) | `#6B4A2F` | primary buttons, white text on it (7.9:1) |
-  | line (feather tan) | `#B8916A` | borders/dividers ONLY — never text (2.7:1) |
+  | line (feather tan) | `#B8916A` | dividers and container outlines ONLY — never text (2.7:1) |
+  | edge (darker tan) | `#AA845E` | borders of fields and buttons: 3:1 or better on bg and white |
   | gold (coin) | `#D4A017` | coins, highlights, icon accents — shapes ONLY, never text on light bg (2.2:1); espresso text on gold is fine (6.9:1) |
   | gold-text | `#8A6508` | when text must look gold (5.0:1) |
   | debt (rust) | `#B23A1E` | money owed (5.6:1) |
   | paid (olive) | `#4F6B2E` | settled / cleared (5.7:1) |
-- Owl lives in the details (mascot, empty states, coin-gold numbers), not in brown everywhere. Avoid the coffee-shop / luxury brown-gold-cream look.
+- Owl lives in the details (mascot, empty states, coin-gold numbers), not in brown everywhere. Avoid the coffee-shop / luxury brown-gold-cream look. **Deferred to P6**, with the PWA icons: there is no artwork yet, and none is to be invented before then.
 - Big tabular numerals for amounts. The receipt preview looks like a thermal receipt: dashed separators, zigzag bottom edge.
-- Typography: **Mitr** for everything. Check line-height for Thai vowels/tone marks (no clipped marks); test real Thai strings, not lorem ipsum.
+- Typography: **Mitr** for all text; **Noto Sans Thai** for money amounts **and for every digit** (Mitr draws zero with a slash). Check line-height for Thai vowels/tone marks (no clipped marks); test real Thai strings, not lorem ipsum.
   - Mitr has look-alike glyphs (ก ถ ภ, บ ป, ข ช). Test short friend names with these letters at 14px; if they're hard to tell apart, tell me and propose LINE Seed Sans TH (OFL, self-host) instead.
   - Check whether Mitr supports tabular figures (`font-variant-numeric: tabular-nums`). If not, use a rounded Latin font that does, for money amounts only, and tell me which one.
+  - Result (P2): Mitr has no tabular figures. Noto Sans Thai digits all have the same width by default, so money columns line up with it. It is not a rounded face.
 - Mobile-first, 44px touch targets, 16px inputs (no iOS zoom), `inputmode="decimal"` for money, visible focus, safe-area insets, WCAG AA contrast.
 - No emoji icons in UI; use a small icon set (lucide-react).
+- **Person colours** (up to 30 friends), so big groups are easy to tell apart. 30 slots: 0-14 soft chips, 15-29 solid chips with white text. Slots 18-29 use the hues of 3-14; slots 15-17 are navy, deep violet and dark teal. The values are CSS variables `--person-N-bg` / `--person-N-fg` in `src/index.css`, each pair tested at 6:1 or better.
+  - A new friend gets the slot used least among non-archived friends; ties prefer soft slots, then random. Colours are never picked while drawing. A missing or invalid slot falls back to `hash(id) % 30`.
+  - Chips have a thin border of the same hue, in the item "who shares" picker, the payers section and person lists. The name is always shown: past about 15 colours some look alike, so the name identifies the person.
+  - Me is not a slot: an owl-brown chip labelled "เรา".
+  - Never use person colours for amounts or status, or debt rust or paid olive for people. Slots 18, 29 and 14 sit closest to paid and rust: re-check them at 375px when debt and paid states reach real screens.
+  - The shared receipt stays black and white (thermal look) for now.
+- **Person names are at least 16px everywhere.**
 
 ## UI/UX workflow with skills
 Impeccable's command set changes between versions: run `/impeccable` alone first to see the list, and if a command below is missing, use the closest one and tell me.
@@ -158,7 +198,7 @@ Known tells to reject on sight: purple/blue gradients, gradient text, glassmorph
 | P3 | ยอดค้าง, person detail, loans, partial repay, QR, copy reminder | Balances match domain tests; QR scans in a Thai bank app (I'll check manually) |
 | P4 | Groups + per-group balances + simplify | Group and overall views agree |
 | P5 | สรุปเดือน, text + image share, export/import + backup banner | Import of an exported file round-trips identically |
-| P6 | PWA (manifest, icons, offline), GitHub Actions deploy to Pages, README; final `/impeccable audit` of the whole app | Installable on phone, works offline, no high/critical audit issues left |
+| P6 | PWA (manifest, icons, offline), the owl details from the design brief (mascot, empty states, coin-gold numbers), GitHub Actions deploy to Pages, README; final `/impeccable audit` of the whole app | Installable on phone, works offline, no high/critical audit issues left |
 
 Phase report format: what was built · test results · screenshots (UI phases) · Impeccable findings fixed / deferred · anything you were unsure about.
 Save each report as `docs/reports/phase-N.md` with screenshots in `docs/screenshots/phase-N/`, and commit them.
@@ -166,6 +206,10 @@ Save each report as `docs/reports/phase-N.md` with screenshots in `docs/screensh
 ## Source of truth
 - Save this spec as `docs/SPEC.md` in the repo on the first step. Add a short `CLAUDE.md` that points to `docs/SPEC.md`, `PRODUCT.md`, `DESIGN.md` and the latest report, so a new session picks up where the last one stopped.
 - When I change a decision (here or in another chat), update `docs/SPEC.md` in the same commit as the code. Keep a `## Decision log` at the bottom of it: date · decision · reason.
+
+## Notes for later phases
+- P3: `newId` only makes `p` / `b` / `i` ids; loans and repayments need their own.
+- P3: an invalid `myPromptPayId` quarantines the whole settings object and loses `lastBackupAt` too. Quarantine only the bad field.
 
 ## Non-goals (don't build)
 Accounts/login, backend, multi-user sync, multiple currencies, receipt OCR, notifications, percentage/share-based splits.
@@ -184,3 +228,38 @@ Accounts/login, backend, multi-user sync, multiple currencies, receipt OCR, noti
 | 2026-11-27 | Dates are `YYYY-MM-DD` strings; `createdAt` is epoch ms. | No timezone bugs in the month filter. |
 | 2026-11-27 | Dependencies are installed in the phase that first uses them. | No unused packages. |
 | 2026-11-27 | Amounts and bill totals are capped at ฿999,999,999.99; service charge is 0–100%. Added in P1, for the owner to confirm. | Keeps sums exact. A property test found that valid prices could add up to a total no payer amount could match. |
+| 2026-11-27 | VAT keeps one switch, "บวก VAT 7%", off by default. | Owner choice. VAT-inclusive prices work with it off. |
+| 2026-11-27 | `,` is not accepted as a decimal mark. | Owner: types `1500` or `0.50`. Revisit if an Android keyboard offers only `,`. |
+| 2026-11-27 | Limits confirmed: ฿999,999,999.99 per amount and bill; service 0–100%. | Owner choice. |
+| 2026-11-27 | Settings asks the owner to check the payee name after entering a PromptPay ID (P3). | Owner approved; the check digit misses about 9% of single-digit typos. |
+| 2026-11-27 | Corrupted records are quarantined and kept; an unreadable or newer store is never overwritten. | Phase 1 review: one bad record must not break the app or lose data. |
+| 2026-11-27 | My person record has the fixed id `me`. | If that record is ever damaged, recreating it keeps all entries linked. |
+| 2026-11-27 | P2 downloads approved: unslop's npm dependency, `npx impeccable`, and the Impeccable engine from GitHub Releases (SHA-256 checked). | Owner choice. |
+| 2026-11-27 | Bills are mostly entered at home later; 9+ people and mixed splits are typical. Completeness and checking against the receipt come before speed. One-handed table use stays supported. | Owner's answers to `/impeccable init`; they differed from the original brief. |
+| 2026-11-27 | Fonts are Mitr + Noto Sans Thai: Mitr for all text, Noto Sans Thai for money amounts. | Owner chose "Mitr + Noto Sans Thai" instead of the proposed Rubik. The owner confirmed which font does what. |
+| 2026-11-27 | Friend ids start with `p-`, which sorts after `me`, so when a split ties the leftover satang goes to me. | Agent choice in P2: with the smaller-id tie rule, other id formats would always charge a friend. |
+| 2026-11-27 | Owner reaffirmed: at the end of every phase, run all tests, commit, push to `origin main`, then stop for the owner's OK. | Phase 2 review. |
+| 2026-11-27 | Mid-phase backups go to the `p2-wip` branch, made without switching branches. Only commits with passing tests, scanned for personal data first. | Owner approved; unfinished work existed on one laptop only. |
+| 2026-11-27 | Commits use the GitHub noreply address, set for this repository only. Earlier commits are left as they are. | Owner choice. |
+| 2026-11-27 | Missing people are recreated on load; an unknown `groupId` counts as no group; a bill can only be saved with people who exist. | Phase 2 review: dangling ids loaded silently and showed up in balances. |
+| 2026-11-27 | A permanent banner shows while anything is quarantined, with no delete button. | Phase 2 review, owner choice: a quarantined bill drops out of balances. |
+| 2026-11-27 | Friend rename is built in P2. | Owner choice: recreated people need a name. |
+| 2026-11-27 | Each friend has a stored colour slot (30 slots); names are at least 16px. | Owner request: tell people apart in big groups. |
+| 2026-11-27 | Both fonts are self-hosted with only the Thai and Latin subsets. | Phase 2 review: the app must work offline. |
+| 2026-11-27 | Bill screen is two steps (รายการ / ใครหาร) with a pinned total bar; people see all items first, then say who shares. | Owner: types every item first; checks the grand total against the receipt. |
+| 2026-11-27 | A new item starts with nobody sharing it. | Owner choice: nobody is charged without being picked. |
+| 2026-11-27 | Several items can be assigned at once. Added to the original spec. | Owner chose this structure in `/impeccable shape`. |
+| 2026-11-27 | The bill total includes items nobody shares yet. | Otherwise the total would read ฿0.00 while items are being typed. |
+| 2026-11-27 | Shape brief approved: me included from the start, batch assign replaces, removing a person asks first, "ทุกคน" does not grow later, receipt placement, no note field. | Owner approved the brief. |
+| 2026-11-27 | Solid person colours 15-17 changed to navy `#1F3A68`, deep violet `#3B2F6B` and dark teal `#0B4F4A`. | Owner choice from screenshots: the amber, ochre and mustard versions looked like the owl-brown "เรา" chip. |
+| 2026-11-27 | `/impeccable critique` runs once, covering the bill and settings screens together, with its two subagents. | Owner choice, to save usage. The spec asks for one after each screen. |
+| 2026-11-27 | Editing a saved bill sets any half-typed new bill aside, and brings it back afterwards (kept only while the app is open). | Owner choice in `/impeccable shape` for ตั้งค่า. |
+| 2026-11-27 | ตั้งค่า has two sub-tabs, ประวัติ (shown first) and เพื่อน. | Owner choice: history grows and the friend list can be 30 long. |
+| 2026-11-27 | Settings brief approved: sub-tabs, history shows bills as saved, ask before dropping unsaved edits, nav hides while typing on touch screens, duplicate names warned but allowed. | Owner approved the brief. |
+| 2026-11-30 | The item made by หารเท่าทั้งบิล follows people added to or removed from the bill until its sharers are changed by hand. Stored as `BillItem.followsPeople`. An exception to "ทุกคน does not grow". | Owner choice after `/impeccable critique`: a friend added later silently owed nothing. |
+| 2026-11-30 | "เลือกทุกคน" added to ใครมาบ้าง. Not added: "the rest" on ใครหาร, and "same people as the last bill". | Owner choice: a bill of 13 took 12 taps. |
+| 2026-11-30 | One-step "เลิกทำ" after deleting a row or changing several items at once. No autosaved draft. | Owner choice. |
+| 2026-11-30 | Field and button borders use a darker `edge` colour, `#AA845E`. `line` stays for dividers and container outlines. | Owner choice: `#B8916A` is 2.70:1 on the page, under 3:1 for non-text contrast. |
+| 2026-11-30 | Digits use Noto Sans Thai everywhere, through a digits-only face (U+0030–0039) listed before Mitr. All other text stays Mitr. | Owner choice at the anti-slop gate: Mitr draws zero with a slash, so "10 คน" read like terminal text. |
+| 2026-11-30 | The owl details (mascot, empty states, coin-gold numbers) move to P6, with the PWA icons. | Owner choice at the anti-slop gate: no artwork exists yet. |
+| 2026-11-30 | Anti-slop gate passed for the bill and settings screens: no high or critical finding after the re-audit. | Owner approved from 375px screenshots. |

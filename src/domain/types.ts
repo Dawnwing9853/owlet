@@ -10,6 +10,10 @@ export interface Person {
   name: string
   isMe: boolean
   archived?: boolean
+  /** Set when the record had to be recreated without a name, so it can be renamed. */
+  needsName?: boolean
+  /** Chip colour, 0-29. A slot number, never a colour value. See colors.ts. */
+  colorSlot?: number
 }
 
 export interface Group {
@@ -28,6 +32,11 @@ export interface BillItem {
   name: string
   price: Satang
   sharedBy: PersonId[]
+  /**
+   * Set by "หารเท่าทั้งบิล": people added to or removed from the bill are added
+   * or removed here too, until the sharers are changed by hand.
+   */
+  followsPeople?: boolean
 }
 
 export interface Bill {

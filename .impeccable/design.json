@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T00:00:00Z",
+  "title": "Design System: Owlet",
+  "extensions": {
+    "colorMeta": {
+      "bg": { "role": "neutral", "displayName": "Parchment", "canonical": "#FBF7F1" },
+      "paper": { "role": "neutral", "displayName": "Paper white", "canonical": "#FFFFFF" },
+      "ink": { "role": "neutral", "displayName": "Espresso", "canonical": "#2B1D14" },
+      "primary": { "role": "primary", "displayName": "Owl brown", "canonical": "#6B4A2F" },
+      "line": { "role": "neutral", "displayName": "Feather tan", "canonical": "#B8916A" },
+      "edge": { "role": "neutral", "displayName": "Darker tan", "canonical": "#AA845E" },
+      "gold": { "role": "secondary", "displayName": "Coin gold", "canonical": "#D4A017" },
+      "gold-text": { "role": "tertiary", "displayName": "Attention gold", "canonical": "#8A6508" },
+      "debt": { "role": "tertiary", "displayName": "Debt rust", "canonical": "#B23A1E" },
+      "paid": { "role": "tertiary", "displayName": "Settled olive", "canonical": "#4F6B2E" }
+    },
+    "typographyMeta": {
+      "body": { "displayName": "Body", "purpose": "Everything read or typed, and every line holding a name." },
+      "title": { "displayName": "Title", "purpose": "Section headings, tabs, the receipt total line." },
+      "label": { "displayName": "Label", "purpose": "Dates, counts and hints that name nobody." },
+      "money": { "displayName": "Money", "purpose": "Amounts, in equal-width digits." },
+      "money-total": { "displayName": "Total", "purpose": "The pinned grand total." }
+    },
+    "shadows": [
+      { "name": "receipt-lift", "value": "drop-shadow(0 1px 2px rgb(0 0 0 / 0.15))", "purpose": "The receipt only." }
+    ],
+    "motion": [],
+    "breakpoints": [{ "name": "lg", "value": "1024px" }]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action in a view.",
+      "html": "<button class=\"ds-btn-primary\">บันทึก</button>",
+      "css": ".ds-btn-primary{min-height:52px;padding:6px 24px;border:1.5px solid #6B4A2F;border-radius:10px;background:#6B4A2F;color:#FFFFFF;font:500 18px/1.6 'Mitr',sans-serif}.ds-btn-primary:focus-visible{outline:3px solid #6B4A2F;outline-offset:2px}.ds-btn-primary:active{transform:scale(.96)}"
+    },
+    {
+      "name": "Plain Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Secondary actions.",
+      "html": "<button class=\"ds-btn\">เลือกทุกคน</button>",
+      "css": ".ds-btn{min-height:44px;padding:6px 14px;border:1.5px solid #AA845E;border-radius:10px;background:#FFFFFF;color:#2B1D14;font:500 16px/1.6 'Mitr',sans-serif}.ds-btn:hover{border-color:#6B4A2F}.ds-btn:focus-visible{outline:3px solid #6B4A2F;outline-offset:2px}.ds-btn:active{transform:scale(.96)}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "All typed values. 16px so phones don't zoom.",
+      "html": "<input class=\"ds-field\" placeholder=\"ชื่อเพื่อนใหม่\">",
+      "css": ".ds-field{min-height:44px;width:100%;padding:6px 12px;border:1.5px solid #AA845E;border-radius:10px;background:#FFFFFF;color:#2B1D14;font:400 16px/1.6 'Mitr',sans-serif;text-overflow:ellipsis}.ds-field:focus-visible{outline:3px solid #6B4A2F;outline-offset:2px}"
+    },
+    {
+      "name": "Selected Person Chip",
+      "kind": "chip",
+      "refersTo": "chip-toggle",
+      "description": "A person who is in. The ring sits inside the chip.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"true\">&#10003; ต้น</button>",
+      "css": ".ds-chip{min-height:44px;padding:2px 12px;border:1.5px solid transparent;border-radius:999px;background:#CFF2DA;color:#005129;font:400 16px/1.6 'Mitr',sans-serif;box-shadow:inset 0 0 0 2px #2B1D14,inset 0 0 0 3.5px #FFFFFF}.ds-chip:focus-visible{outline:3px solid #6B4A2F;outline-offset:2px}.ds-chip:active{transform:scale(.96)}"
+    },
+    {
+      "name": "Receipt",
+      "kind": "custom",
+      "description": "The bill as thermal paper: dashed rules, black on white.",
+      "html": "<div class=\"ds-receipt\"><div>หมูกระทะวันศุกร์</div><hr><div class=\"ds-line\"><span>ยอดสุทธิ</span><span>&#3647;3,485.00</span></div></div>",
+      "css": ".ds-receipt{background:#FFFFFF;color:#2B1D14;padding:16px 16px 20px;font:400 16px/1.6 'Mitr',sans-serif;filter:drop-shadow(0 1px 2px rgb(0 0 0 / .15))}.ds-receipt hr{border:0;border-top:1.5px dashed #8c837d}.ds-line{display:flex;justify-content:space-between;gap:12px;font-weight:500}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The receipt you can check",
+    "overview": "Owlet is a tool for copying a paper receipt into a phone and being sure nothing is missing. The screen is plain; colour belongs to people and to states that need attention.",
+    "keyCharacteristics": [
+      "Light only",
+      "Flat surfaces; the receipt is the one lifted object",
+      "Mitr for words, Noto Sans Thai for digits and money",
+      "44px targets and 16px inputs",
+      "No decorative motion"
+    ],
+    "rules": [
+      { "name": "The Gold Is Never Text Rule", "body": "Gold is for shapes. Text that must read as gold uses gold-text.", "section": "colors" },
+      { "name": "The Status Colour Rule", "body": "Rust means money owed and olive means money settled.", "section": "colors" },
+      { "name": "The 3:1 Border Rule", "body": "A border that identifies a control uses edge; line only divides.", "section": "colors" },
+      { "name": "The Digits Are Noto Rule", "body": "A digits-only face sits before Mitr in the text stack.", "section": "typography" },
+      { "name": "The Names At 16 Rule", "body": "A person's name is never smaller than 16px.", "section": "typography" },
+      { "name": "The Border Or Shadow Rule", "body": "A surface declares its edge once.", "section": "elevation" }
+    ],
+    "dos": [
+      "Keep the grand total and the blocker visible while a bill is typed.",
+      "Show every amount with two decimals.",
+      "Test with real Thai strings and long names at 320px and 375px, with 30 people."
+    ],
+    "donts": [
+      "Don't add a dark theme without a new decision.",
+      "Don't use cards, stat tiles, gradients, glass or glow.",
+      "Don't show state by colour alone.",
+      "Don't draw a mascot or logo before the Phase 6 artwork exists."
+    ]
+  }
+}

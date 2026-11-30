@@ -1,5 +1,376 @@
+@import './ui/fonts.css';
 @import 'tailwindcss';
+
+/* Palette from the spec's design brief. `static`: every token is emitted, even
+   before a class uses it, so var(--color-debt) never silently falls back to ink. */
+@theme static {
+  --color-bg: #FBF7F1; /* parchment: page */
+  --color-paper: #FFFFFF; /* inputs and the receipt */
+  --color-ink: #2B1D14; /* espresso: body text */
+  --color-primary: #6B4A2F; /* owl brown: primary actions, white text */
+  --color-line: #B8916A; /* feather tan: dividers only, never text */
+  --color-edge: #AA845E; /* field and button borders: 3:1 or better */
+  --color-gold: #D4A017; /* coin: shapes only, never text */
+  --color-gold-text: #8A6508; /* "needs attention" text */
+  --color-debt: #B23A1E; /* money owed only */
+  --color-paid: #4F6B2E; /* settled only */
+
+  --font-sans: 'Owlet Digits', 'Mitr', system-ui, sans-serif;
+  --font-money: 'Noto Sans Thai', 'Mitr', sans-serif;
+}
 
 :root {
   color-scheme: light;
+  --nav-h: calc(3.5rem + env(safe-area-inset-bottom));
+
+  /*
+   * Person colours: 30 slots. 0-14 are soft chips, 15-29 solid ones.
+   * Slots 18-29 are solid versions of the hues in 3-14. Slots 15-17 are navy,
+   * deep violet and dark teal instead of the hues in 0-2, whose solid versions
+   * looked like my own owl-brown chip.
+   * People store the slot number only, so these can change later.
+   * Hues next to debt rust and paid olive are left out on purpose.
+   * Never use them for amounts or status.
+   */
+  --person-0-bg: #FFE1C7;
+  --person-0-fg: #673200;
+  --person-1-bg: #FAE5C3;
+  --person-1-fg: #5E3A00;
+  --person-2-bg: #EFE9C3;
+  --person-2-fg: #4F4200;
+  --person-3-bg: #CFF2DA;
+  --person-3-fg: #005129;
+  --person-4-bg: #C6F3E6;
+  --person-4-fg: #00533F;
+  --person-5-bg: #C2F3F2;
+  --person-5-fg: #005153;
+  --person-6-bg: #C3F1FD;
+  --person-6-fg: #004E63;
+  --person-7-bg: #C9EEFF;
+  --person-7-fg: #00496F;
+  --person-8-bg: #D2EAFF;
+  --person-8-fg: #174276;
+  --person-9-bg: #DEE6FF;
+  --person-9-fg: #343C77;
+  --person-10-bg: #EAE2FF;
+  --person-10-fg: #473571;
+  --person-11-bg: #F5DEFF;
+  --person-11-fg: #562F66;
+  --person-12-bg: #FEDCF5;
+  --person-12-fg: #612B57;
+  --person-13-bg: #FFDBE9;
+  --person-13-fg: #692845;
+  --person-14-bg: #FFDBE0;
+  --person-14-fg: #6D2736;
+  --person-15-bg: #1F3A68;
+  --person-15-fg: #FFFFFF;
+  --person-16-bg: #3B2F6B;
+  --person-16-fg: #FFFFFF;
+  --person-17-bg: #0B4F4A;
+  --person-17-fg: #FFFFFF;
+  --person-18-bg: #106C3E;
+  --person-18-fg: #FFFFFF;
+  --person-19-bg: #006E57;
+  --person-19-fg: #FFFFFF;
+  --person-20-bg: #006D6E;
+  --person-20-fg: #FFFFFF;
+  --person-21-bg: #006981;
+  --person-21-fg: #FFFFFF;
+  --person-22-bg: #00638F;
+  --person-22-fg: #FFFFFF;
+  --person-23-bg: #2B5C97;
+  --person-23-fg: #FFFFFF;
+  --person-24-bg: #4A5498;
+  --person-24-fg: #FFFFFF;
+  --person-25-bg: #604C91;
+  --person-25-fg: #FFFFFF;
+  --person-26-bg: #724685;
+  --person-26-fg: #FFFFFF;
+  --person-27-bg: #7F4073;
+  --person-27-fg: #FFFFFF;
+  --person-28-bg: #893D5E;
+  --person-28-fg: #FFFFFF;
+  --person-29-bg: #8D3D4D;
+  --person-29-fg: #FFFFFF;
+}
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    /* Keep a focused field clear of the pinned total bar and the nav.
+       --bar-h is the bar's measured height (see useBarHeight). */
+    scroll-padding-bottom: calc(var(--bar-h, 11rem) + var(--nav-h) + 8px);
+  }
+
+  body {
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    /* Thai vowels and tone marks need the room: 1.2 clips them in Mitr. */
+    line-height: 1.6;
+    caret-color: var(--color-primary);
+    accent-color: var(--color-primary);
+  }
+
+  h1,
+  h2,
+  h3 {
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-gold) 45%, white);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  button,
+  summary,
+  label[for],
+  input[type='checkbox'] {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* Amounts: every digit is the same width in this face, so columns line up. */
+  .money {
+    font-family: var(--font-money);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .btn {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1.5px solid var(--color-edge);
+    border-radius: 10px;
+    background: var(--color-paper);
+    padding: 6px 14px;
+    font-weight: 500;
+  }
+
+  .btn:hover {
+    border-color: var(--color-primary);
+  }
+
+  .btn:active,
+  .chip-toggle:active,
+  .press:active {
+    transform: scale(0.96);
+  }
+
+  .btn-primary {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-paper);
+  }
+
+  /* Blocked but working: pressing it goes to the problem. An outline, not dead. */
+  .btn-primary[data-blocked='true'] {
+    border-width: 2px;
+    background: var(--color-paper);
+    color: var(--color-primary);
+  }
+
+  /* Dead: there is nothing it can do yet. */
+  .btn-primary[aria-disabled='true'] {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--color-line) 22%, var(--color-bg));
+    color: color-mix(in srgb, var(--color-ink) 75%, var(--color-bg));
+    cursor: default;
+    transform: none;
+  }
+
+  /* Adds to the bill, so it stands apart from the fields and shortcuts. */
+  .btn-action {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+
+  /* A shortcut: still a button, but lighter than a field or an action. */
+  .btn-suggestion {
+    background: transparent;
+    font-weight: 400;
+  }
+
+  .btn-quiet {
+    border-color: transparent;
+    background: transparent;
+    color: var(--color-primary);
+  }
+
+  /* A plain button with nothing left to do: it says so and stops reacting. */
+  .btn[aria-disabled='true']:not(.btn-primary) {
+    border-color: transparent;
+    background: transparent;
+    cursor: default;
+    padding-inline: 0;
+    font-weight: 400;
+    transform: none;
+  }
+
+  .btn-icon {
+    width: 44px;
+    padding: 0;
+  }
+
+  .field {
+    min-height: 44px;
+    width: 100%;
+    min-width: 0;
+    border: 1.5px solid var(--color-edge);
+    border-radius: 10px;
+    background: var(--color-paper);
+    padding: 6px 12px;
+    /* 16px or more, so iOS doesn't zoom on focus. */
+    font-size: 1rem;
+    /* A long name ends in "…" instead of half a letter. */
+    text-overflow: ellipsis;
+  }
+
+  .field::placeholder {
+    color: color-mix(in srgb, var(--color-ink) 68%, white);
+  }
+
+  /* A date field focuses its day/month/year parts, which :focus-visible misses. */
+  input[type='date'].field:focus-within {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .field[aria-invalid='true'] {
+    border: 2px solid var(--color-gold-text);
+  }
+
+  /* Anything that needs the owner to act: invalid input, items nobody shares. */
+  .attention {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    color: var(--color-gold-text);
+    font-weight: 500;
+  }
+
+  .attention > svg {
+    flex: none;
+    margin-top: 0.3em;
+  }
+
+  /* Person chips. Names are never below 16px. */
+  .chip {
+    display: inline-flex;
+    max-width: 100%;
+    min-height: 32px;
+    align-items: center;
+    gap: 6px;
+    border: 1.5px solid transparent;
+    border-radius: 999px;
+    padding: 2px 12px;
+    font-size: 1rem;
+  }
+
+  .chip > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chip-toggle {
+    min-height: 44px;
+    padding-left: 10px;
+  }
+
+  /* Selection never relies on colour: the icon changes and a ring appears.
+     The ring is inside the chip, so neighbours never crowd each other. The
+     inner white line keeps it visible on the dark chips. */
+  .chip-toggle[aria-pressed='true'] {
+    box-shadow:
+      inset 0 0 0 2px var(--color-ink),
+      inset 0 0 0 3.5px var(--color-paper);
+  }
+
+  .section {
+    border-top: 1px solid var(--color-line);
+    padding-top: 16px;
+  }
+
+  /* The receipt is paper off a thermal printer: black on white, torn edge. */
+  .receipt {
+    background: var(--color-paper);
+    padding: 16px 16px 20px;
+    --tooth: 14px;
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% /
+      var(--tooth) 100%;
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--tooth)
+      100%;
+  }
+
+  .receipt-rule {
+    border-top: 1.5px dashed color-mix(in srgb, var(--color-ink) 55%, white);
+  }
+}
+
+.bottom-nav {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 20;
+  height: var(--nav-h);
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--color-line);
+  background: var(--color-paper);
+}
+
+.above-nav {
+  bottom: var(--nav-h);
+}
+
+/*
+ * While typing on a phone, the nav gets out of the way. It comes back a moment
+ * after the field is left: moving at once would slide the save button out from
+ * under the finger that is tapping it.
+ */
+@media (pointer: coarse) {
+  .bottom-nav {
+    transition: visibility 0s 0.4s;
+  }
+
+  .above-nav {
+    transition: bottom 0s 0.4s;
+  }
+
+  body:has(input:is([type='text'], [type='date'], :not([type])):focus) .bottom-nav {
+    visibility: hidden;
+    transition: none;
+  }
+
+  body:has(input:is([type='text'], [type='date'], :not([type])):focus) .above-nav {
+    bottom: 0;
+    transition: none;
+  }
+}
+
+dialog.sheet {
+  width: min(100%, 560px);
+  max-width: 100%;
+  max-height: 85dvh;
+  margin: auto auto 0;
+  border: 0;
+  border-radius: 16px 16px 0 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+}
+
+dialog.sheet::backdrop {
+  background: rgb(43 29 20 / 55%);
 }
