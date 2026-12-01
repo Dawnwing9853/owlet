@@ -3,6 +3,7 @@ import { toLocalDate } from './domain/date'
 import { formatBaht } from './domain/money'
 import type { Bill } from './domain/types'
 import { BalancesScreen } from './features/balances/BalancesScreen'
+import { GroupsScreen } from './features/groups/GroupsScreen'
 import { BillScreen } from './features/bill/BillScreen'
 import { emptyForm } from './features/bill/billForm'
 import {
@@ -131,6 +132,17 @@ function Ready({ initial }: { initial: Extract<typeof boot, { status: 'ok' }> })
             }
             onSaveBill={(input) => keep(repository.saveBill(input))}
             onSaved={onSaved}
+            onAddPerson={(name) => keep(repository.addPerson(name))}
+          />
+        </div>
+        <div hidden={view !== 'groups'}>
+          <GroupsScreen
+            data={data}
+            active={view === 'groups'}
+            onCreate={(input) => keep(repository.addGroup(input))}
+            onUpdate={(id, input) => keep(repository.updateGroup(id, input))}
+            onSimplify={(id, simplify) => keep(repository.setGroupSimplify(id, simplify))}
+            onArchive={(id, archived) => keep(repository.setGroupArchived(id, archived))}
             onAddPerson={(name) => keep(repository.addPerson(name))}
           />
         </div>

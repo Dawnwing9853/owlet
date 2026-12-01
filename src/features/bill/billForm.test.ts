@@ -4,6 +4,7 @@ import { finalizeBill } from '../../domain/split'
 import { validBillDraft } from '../../domain/testing/arbitraries'
 import type { Bill } from '../../domain/types'
 import {
+  setGroup,
   addPerson,
   addRow,
   emptyForm,
@@ -418,6 +419,27 @@ describe('an item made by "split the whole bill"', () => {
     if (!finalized.ok) throw new Error('should save')
     const reopened = fromBill({ ...input, kind: 'bill', id: 'b-1', owed: finalized.owed }, 'spare')
     expect(addPerson(reopened, 'mew').items[0]!.sharedBy).toEqual(['me', 'ton', 'mew'])
+  })
+})
+
+describe('choosing a group', () => {
+  it('files the bill in the group and brings its members in, once each', () => {
+    const form = setGroup(addPerson(emptyForm('2026-11-01', 'r1'), 'ton'), 'g-1', ['me', 'ton', 'mew'])
+    expect(form.groupId).toBe('g-1')
+    expect(form.peopleIds).toEqual(['me', 'ton', 'mew'])
+  })
+
+  it('lets items that follow the people take the new members', () => {
+    const base = emptyForm('2026-11-01', 'r1')
+    const withItem = { ...base, items: [{ ...base.items[0]!, followsPeople: true, sharedBy: ['me'] }] }
+    expect(setGroup(withItem, 'g-1', ['mew']).items[0]!.sharedBy).toEqual(['me', 'mew'])
+  })
+
+  it('takes the group off without removing anybody', () => {
+    const inGroup = setGroup(emptyForm('2026-11-01', 'r1'), 'g-1', ['mew'])
+    const out = setGroup(inGroup, null, ['ignored'])
+    expect('groupId' in out).toBe(false)
+    expect(out.peopleIds).toEqual(['me', 'mew'])
   })
 })
 

@@ -19,7 +19,7 @@ export interface ItemRow {
 export interface BillForm {
   /** Set when editing a saved bill. */
   id?: string
-  /** Kept as stored: there is no group picker yet. */
+  /** Chosen with the group picker on หารบิล. */
   groupId?: string
   note?: string
   title: string
@@ -240,6 +240,16 @@ export function addPerson(form: BillForm, personId: PersonId): BillForm {
 
 export const selectEveryone = (form: BillForm, personIds: readonly PersonId[]): BillForm =>
   personIds.reduce(addPerson, form)
+
+/**
+ * Files the bill in a group (`null`: no group). Choosing a group brings its
+ * members into the bill; leaving one takes nobody out.
+ */
+export function setGroup(form: BillForm, groupId: string | null, memberIds: readonly PersonId[]): BillForm {
+  const { groupId: _, ...rest } = form
+  if (groupId === null) return rest
+  return memberIds.reduce(addPerson, { ...rest, groupId })
+}
 
 export function personUsage(form: BillForm, personId: PersonId) {
   return {

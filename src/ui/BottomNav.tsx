@@ -1,10 +1,11 @@
-import { ReceiptText, Settings, Wallet } from 'lucide-react'
+import { ReceiptText, Settings, Users, Wallet } from 'lucide-react'
 
-export type View = 'balances' | 'bill' | 'settings'
+export type View = 'balances' | 'bill' | 'groups' | 'settings'
 
 const ITEMS = [
   ['balances', 'ยอดค้าง', Wallet],
   ['bill', 'หารบิล', ReceiptText],
+  ['groups', 'กลุ่ม', Users],
   ['settings', 'ตั้งค่า', Settings],
 ] as const
 

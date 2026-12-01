@@ -4,7 +4,7 @@ Thai bill-split + debt-tracker PWA for a single user. Read these before working:
 
 1. [docs/SPEC.md](docs/SPEC.md): the spec and its decision log (source of truth).
 2. [PRODUCT.md](PRODUCT.md) (product context, from `/impeccable init`) and [DESIGN.md](DESIGN.md) (the visual system as built). Screen briefs are in `.impeccable/surfaces/`.
-3. Latest phase report: [docs/reports/phase-3.md](docs/reports/phase-3.md). Phase 3 is built and delivered as a pull request; Phase 4 starts only after the owner's OK. Earlier reports: [phase-2](docs/reports/phase-2.md). Reviews so far are in [docs/reviews/](docs/reviews/).
+3. Latest phase report: [docs/reports/phase-4.md](docs/reports/phase-4.md). Phase 4 is built and delivered as a pull request; Phase 5 starts only after the owner's OK. Earlier reports: [phase-2](docs/reports/phase-2.md), [phase-3](docs/reports/phase-3.md). Reviews so far are in [docs/reviews/](docs/reviews/).
 
 Work in phases. After each one: run all tests, show the results, commit, push to `origin main`, then stop and wait for the owner's OK. Ask when something is ambiguous. When a decision changes, update `docs/SPEC.md` and its decision log in the same commit as the code.
 

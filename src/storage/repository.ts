@@ -1,11 +1,11 @@
 // The only code that reads or writes localStorage.
 import { pickColorSlot } from '../domain/colors'
-import { entryPersonIds } from '../domain/ledger'
+import { entryPersonIds, groupDebts } from '../domain/ledger'
 import { parsePromptPayId } from '../domain/promptpay'
 import { openEntries } from '../domain/reminder'
 import { planRepayment } from '../domain/repay'
 import { finalizeBill, type BillIssue } from '../domain/split'
-import type { Bill, Loan, Person, PersonId, Repay, Satang, Settings } from '../domain/types'
+import type { Bill, Group, Loan, Person, PersonId, Repay, Satang, Settings } from '../domain/types'
 import { newId } from './ids'
 import { emptyData, parseStore, type AppData, type Quarantined } from './parse'
 import { ME_ID, entrySchema, isQrImage, personSchema, problemsOf, type Problem } from './schema'
@@ -30,8 +30,17 @@ export type SaveFailure =
   | { ok: false; reason: 'invalid-data'; problems: Problem[] }
   | { ok: false; reason: 'unknown-person'; personIds: PersonId[] }
   | { ok: false; reason: 'invalid-repayment'; problem: 'nothing-owed' | 'not-positive'; max: Satang }
+  | { ok: false; reason: 'unknown-group' }
+  /** Archiving needs every debt inside the group to be cleared first. */
+  | { ok: false; reason: 'group-not-settled' }
   | { ok: false; reason: 'store-unavailable' }
   | { ok: false; reason: 'write-failed' }
+
+/** What the group form holds. Members are friends who exist; I am always one. */
+export interface GroupInput {
+  name: string
+  memberIds: PersonId[]
+}
 
 export type SaveResult<T> = { ok: true; value: T; data: AppData } | SaveFailure
 
@@ -73,6 +82,32 @@ export function createRepository(store: KeyValueStore, random: () => number = Ma
     if ('ok' in next) return next
     if (!write(next.data, current.quarantine)) return { ok: false, reason: 'write-failed' }
     return { ok: true, value: next.value, data: next.data }
+  }
+
+  function checkGroup(
+    data: AppData,
+    base: Pick<Group, 'id' | 'createdAt'> & Partial<Group>,
+    input: GroupInput,
+  ): Group | SaveFailure {
+    const memberIds = [...new Set([ME_ID, ...input.memberIds])]
+    const known = new Set(data.people.map((p) => p.id))
+    const personIds = memberIds.filter((id) => !known.has(id))
+    if (personIds.length > 0) return { ok: false, reason: 'unknown-person', personIds }
+    const name = input.name.trim()
+    if (name === '') return { ok: false, reason: 'invalid-data', problems: ['shape'] }
+    const { name: _, memberIds: __, ...kept } = base
+    return { ...kept, name, memberIds }
+  }
+
+  /** `change` returns the new group, or null when it must not be allowed. */
+  function changeGroup(id: string, change: (group: Group, data: AppData) => Group | null): SaveResult<Group> {
+    return update<Group>((data) => {
+      const index = data.groups.findIndex((g) => g.id === id)
+      if (index < 0) return { ok: false, reason: 'unknown-group' }
+      const next = change(data.groups[index]!, data)
+      if (next === null) return { ok: false, reason: 'group-not-settled' }
+      return { data: { ...data, groups: data.groups.with(index, next) }, value: next }
+    })
   }
 
   return {
@@ -176,6 +211,47 @@ export function createRepository(store: KeyValueStore, random: () => number = Ma
         if (!checked.success) return { ok: false, reason: 'invalid-data', problems: problemsOf(checked.error) }
         const repay = checked.data as Repay
         return { data: { ...data, entries: [...data.entries, repay] }, value: repay }
+      })
+    },
+
+    /** Me is always a member, and each member is listed once, in the order given. */
+    addGroup(input: GroupInput): SaveResult<Group> {
+      return update<Group>((data) => {
+        const checked = checkGroup(data, { id: newId('g'), createdAt: Date.now() }, input)
+        if ('ok' in checked) return checked
+        return { data: { ...data, groups: [...data.groups, checked] }, value: checked }
+      })
+    },
+
+    /** Renames a group and sets its members. Everything else about it stays. */
+    updateGroup(id: string, input: GroupInput): SaveResult<Group> {
+      return update<Group>((data) => {
+        const index = data.groups.findIndex((g) => g.id === id)
+        if (index < 0) return { ok: false, reason: 'unknown-group' }
+        const checked = checkGroup(data, data.groups[index]!, input)
+        if ('ok' in checked) return checked
+        return { data: { ...data, groups: data.groups.with(index, checked) }, value: checked }
+      })
+    },
+
+    /** "ลดจำนวนการโอน". Only changes how the group's debts are shown. */
+    setGroupSimplify(id: string, simplify: boolean): SaveResult<Group> {
+      return changeGroup(id, (group) => {
+        const next = { ...group }
+        if (simplify) next.simplify = true
+        else delete next.simplify
+        return next
+      })
+    },
+
+    /** Archiving needs the group to be settled; bringing it back never does. */
+    setGroupArchived(id: string, archived: boolean): SaveResult<Group> {
+      return changeGroup(id, (group, data) => {
+        if (archived && groupDebts(data.entries, group).length > 0) return null
+        const next = { ...group }
+        if (archived) next.archived = true
+        else delete next.archived
+        return next
       })
     },
 
