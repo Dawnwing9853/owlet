@@ -4,6 +4,7 @@ import { myBalances } from '../../domain/ledger'
 import { changeBetween } from '../../domain/reminder'
 import type { Bill, Entry, Group, Person, PersonId, Satang } from '../../domain/types'
 import { billHistory, billTotal } from '../settings/history'
+import { msg } from '../../i18n'
 
 export interface PersonRow {
   person: Person
@@ -89,12 +90,14 @@ export function totals(rows: readonly PersonRow[]): { owedToMe: Satang; iOwe: Sa
 export function entryLabel(entry: Entry, entries: readonly Entry[]): string {
   switch (entry.kind) {
     case 'bill':
-      return entry.title.trim() || 'บิลไม่มีชื่อ'
+      return entry.title.trim() || msg().untitledBill
     case 'loan':
-      return entry.note?.trim() ? `ยืม ${entry.note.trim()}` : 'ยืมเงิน'
+      return entry.note?.trim() ? msg().entries.loan(entry.note.trim()) : msg().entries.loanPlain
     case 'repay': {
       const bill = entry.billId === undefined ? undefined : entries.find((e) => e.kind === 'bill' && e.id === entry.billId)
-      return bill?.kind === 'bill' ? `คืน · ${bill.title.trim() || 'บิลไม่มีชื่อ'}` : 'คืนเงิน'
+      return bill?.kind === 'bill'
+        ? msg().entries.repayFor(bill.title.trim() || msg().untitledBill)
+        : msg().entries.repayPlain
     }
   }
 }

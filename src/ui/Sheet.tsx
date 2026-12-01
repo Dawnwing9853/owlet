@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react'
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react'
+import { useT } from '../i18n'
 
 /** Dragged this far down (px), or flicked this fast (px/ms), and the sheet closes. */
 const CLOSE_DISTANCE = 80
@@ -22,6 +23,7 @@ export function Sheet({
   onClose: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const t = useT()
   const drag = useRef<{ startY: number; startAt: number; pointerId: number } | null>(null)
 
   useEffect(() => {
@@ -75,7 +77,7 @@ export function Sheet({
           <button
             type="button"
             className="sheet-close"
-            aria-label="ปิด"
+            aria-label={t.close}
             onClick={(event) => event.currentTarget.closest('dialog')?.close()}
           >
             <ChevronDown aria-hidden size={24} />

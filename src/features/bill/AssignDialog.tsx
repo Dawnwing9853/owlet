@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Person, PersonId } from '../../domain/types'
 import { PersonToggle } from '../../ui/PersonChip'
+import { useT } from '../../i18n'
 
 /** Picks the people for several ticked items at once. Replaces who shared them. */
 export function AssignDialog({
@@ -15,6 +16,7 @@ export function AssignDialog({
   onClose: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const t = useT()
   const [picked, setPicked] = useState<PersonId[]>([])
 
   useEffect(() => {
@@ -27,9 +29,9 @@ export function AssignDialog({
   return (
     <dialog ref={dialog} className="sheet" aria-labelledby="assign-title" onClose={onClose}>
       <h2 id="assign-title" className="text-lg font-medium">
-        ใครหาร {count} รายการนี้?
+        {t.assign.title(count)}
       </h2>
-      <p className="text-sm">เลือกใหม่จะทับคนหารเดิมนะ</p>
+      <p className="text-sm">{t.assign.replaceNote}</p>
 
       <div className="my-4 flex flex-wrap gap-2.5">
         {people.map((person) => (
@@ -53,10 +55,10 @@ export function AssignDialog({
           className="btn min-w-34"
           onClick={() => setPicked(everyone ? [] : people.map((p) => p.id))}
         >
-          {everyone ? 'ไม่เลือกใคร' : 'เลือกทุกคน'}
+          {everyone ? t.assign.selectNone : t.assign.selectAll}
         </button>
         <button type="button" className="btn btn-quiet" onClick={() => dialog.current?.close()}>
-          ยกเลิก
+          {t.cancel}
         </button>
         <button
           type="button"
@@ -69,7 +71,7 @@ export function AssignDialog({
             onApply(people.map((p) => p.id).filter((id) => picked.includes(id)))
           }}
         >
-          {picked.length === 0 ? 'เลือกคนก่อน' : `ใช้ ${picked.length} คนนี้`}
+          {picked.length === 0 ? t.assign.pickFirst : t.assign.usePicked(picked.length)}
         </button>
       </div>
     </dialog>

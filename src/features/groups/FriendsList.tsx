@@ -5,6 +5,7 @@ import type { SaveResult } from '../../storage/repository'
 import { PersonChip } from '../../ui/PersonChip'
 import { focusAfterRender } from '../../ui/focus'
 import { duplicateName, friendsToList } from '../settings/history'
+import { personName, useT } from '../../i18n'
 
 interface Props {
   people: Person[]
@@ -13,15 +14,16 @@ interface Props {
 }
 
 export function FriendsList({ people, onRename, onGoToBill }: Props) {
+  const t = useT()
   const [editingId, setEditingId] = useState<PersonId | null>(null)
   const friends = friendsToList(people)
 
   if (friends.length === 0) {
     return (
       <div className="space-y-3 py-4">
-        <p>ยังไม่มีเพื่อน เพิ่มได้ตอนหารบิล</p>
+        <p>{t.friends.empty}</p>
         <button type="button" className="btn" onClick={onGoToBill}>
-          ไปหารบิล
+          {t.goToBill}
         </button>
       </div>
     )
@@ -48,7 +50,7 @@ export function FriendsList({ people, onRename, onGoToBill }: Props) {
               {person.needsName && (
                 <span className="attention mt-1 text-sm">
                   <TriangleAlert aria-hidden size={16} />
-                  ยังไม่มีชื่อ
+                  {t.friends.noName}
                 </span>
               )}
             </span>
@@ -56,11 +58,11 @@ export function FriendsList({ people, onRename, onGoToBill }: Props) {
               id={`rename-${person.id}`}
               type="button"
               className="btn btn-quiet"
-              aria-label={`แก้ชื่อ ${person.name}`}
+              aria-label={t.friends.renameAria(personName(person))}
               onClick={() => setEditingId(person.id)}
             >
               <Pencil aria-hidden size={18} />
-              แก้ชื่อ
+              {t.editName}
             </button>
           </li>
         ),
@@ -80,6 +82,7 @@ function RenameRow({
   onRename: Props['onRename']
   onDone: () => void
 }) {
+  const t = useT()
   const [name, setName] = useState(person.needsName ? '' : person.name)
   const [error, setError] = useState<string | null>(null)
   const inputId = `name-of-${person.id}`
@@ -87,9 +90,9 @@ function RenameRow({
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (name.trim() === '') return setError('ใส่ชื่อก่อน')
+    if (name.trim() === '') return setError(t.enterNameFirst)
     const result = onRename(person.id, name)
-    if (!result.ok) return setError('บันทึกชื่อไม่ได้ ลองใหม่อีกที')
+    if (!result.ok) return setError(t.friends.saveFailed)
     onDone()
   }
 
@@ -97,7 +100,7 @@ function RenameRow({
     <li className="border-b border-line py-2">
       <form className="space-y-2" onSubmit={submit}>
         <label htmlFor={inputId} className="block">
-          ชื่อใหม่ของ {person.name}
+          {t.friends.newNameOf(personName(person))}
         </label>
         <input
           id={inputId}
@@ -124,16 +127,16 @@ function RenameRow({
           duplicate && (
             <p className="attention text-sm" role="status">
               <TriangleAlert aria-hidden size={16} />
-              <span>มีคนใช้ชื่อนี้อยู่แล้ว บันทึกได้ แต่อาจสับสน</span>
+              <span>{t.friends.duplicate}</span>
             </p>
           )
         )}
         <div className="flex gap-2">
           <button type="submit" className="btn btn-primary">
-            บันทึก
+            {t.save}
           </button>
           <button type="button" className="btn btn-quiet" onClick={onDone}>
-            ยกเลิก
+            {t.cancel}
           </button>
         </div>
       </form>

@@ -1,6 +1,7 @@
 import { Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { focusAfterRender } from '../../ui/focus'
+import { useT } from '../../i18n'
 
 /** Says which saved bill is open, and lets the owner stop without saving. */
 export function EditingBanner({
@@ -13,12 +14,13 @@ export function EditingBanner({
   onStop: () => void
 }) {
   const [asking, setAsking] = useState(false)
+  const t = useT()
 
   return (
     <div className="mb-3 rounded-xl border-2 border-primary bg-paper py-1 pr-1 pl-3">
       <div className="flex items-center gap-2">
         <Pencil aria-hidden size={18} className="flex-none" />
-        <p className="min-w-0 flex-1 wrap-anywhere">กำลังแก้ “{title}”</p>
+        <p className="min-w-0 flex-1 wrap-anywhere">{t.editing.banner(title)}</p>
         {!asking && (
           <button
             id="stop-editing"
@@ -26,16 +28,16 @@ export function EditingBanner({
             className="btn btn-quiet"
             onClick={() => (changed ? setAsking(true) : onStop())}
           >
-            เลิกแก้
+            {t.editing.stop}
           </button>
         )}
       </div>
       {asking && (
         <div className="pb-2" role="alert">
-          <p>ทิ้งที่แก้ไว้โดยไม่บันทึก?</p>
+          <p>{t.editing.discardAsk}</p>
           <div className="mt-2 flex gap-2">
             <button type="button" className="btn" onClick={onStop}>
-              ทิ้งที่แก้
+              {t.editing.discard}
             </button>
             <button
               type="button"
@@ -46,7 +48,7 @@ export function EditingBanner({
                 focusAfterRender('stop-editing')
               }}
             >
-              แก้ต่อ
+              {t.keepEditing}
             </button>
           </div>
         </div>

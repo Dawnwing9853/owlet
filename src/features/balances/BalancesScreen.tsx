@@ -8,11 +8,12 @@ import { PersonChip } from '../../ui/PersonChip'
 import { Tabs } from '../../ui/Tabs'
 import { UndoBar } from '../../ui/UndoBar'
 import { focusAfterRender } from '../../ui/focus'
-import { formatThaiDate } from '../../ui/format'
+import { formatDate } from '../../ui/format'
 import { billRows, personRows, totals, type BillRow } from './balances'
 import { LoanSheet } from './LoanSheet'
 import { PersonDetail } from './PersonDetail'
 import { RepaySheet } from './RepaySheet'
+import { personName, useT } from '../../i18n'
 
 export interface BalancesActions {
   onRepay: (personId: PersonId, amount: Satang) => SaveResult<Repay[]>
@@ -24,14 +25,15 @@ export interface BalancesActions {
 }
 
 type Tab = 'people' | 'bills'
-const TABS = [
-  ['people', 'รายคน'],
-  ['bills', 'รายบิล'],
-] as const
 
 type Sheet = { kind: 'repay' | 'loan'; personId?: PersonId } | null
 
 export function BalancesScreen({ data, active, ...actions }: { data: AppData; active: boolean } & BalancesActions) {
+  const t = useT()
+  const tabs = [
+    ['people', t.balances.tabPeople],
+    ['bills', t.balances.tabBills],
+  ] as const
   const [tab, setTab] = useState<Tab>('people')
   const [personId, setPersonId] = useState<PersonId | null>(null)
   const [sheet, setSheet] = useState<Sheet>(null)
@@ -102,19 +104,19 @@ export function BalancesScreen({ data, active, ...actions }: { data: AppData; ac
     change(
       actions.onRepay(who.id, amount),
       net > 0
-        ? `${who.name} จ่ายแล้ว ${formatBaht(amount)}`
-        : `เราจ่าย ${who.name} แล้ว ${formatBaht(amount)}`,
+        ? t.balances.theyPaid(personName(who), formatBaht(amount))
+        : t.balances.iPaidThem(personName(who), formatBaht(amount)),
       who,
     )
   }
 
   function markBillPaid(row: BillRow, who: Person, open: Satang) {
-    const title = row.bill.title.trim() || 'บิลไม่มีชื่อ'
+    const title = row.bill.title.trim() || t.untitledBill
     change(
       actions.onMarkBillPaid(row.bill.id, who.id),
       open > 0
-        ? `${who.name} จ่ายบิล ${title} แล้ว ${formatBaht(open)}`
-        : `เราจ่าย ${who.name} บิล ${title} แล้ว ${formatBaht(-open)}`,
+        ? t.balances.theyPaidBill(personName(who), title, formatBaht(open))
+        : t.balances.iPaidBill(personName(who), title, formatBaht(-open)),
     )
   }
 
@@ -153,17 +155,17 @@ export function BalancesScreen({ data, active, ...actions }: { data: AppData; ac
         />
       ) : (
         <div className="mx-auto w-full max-w-xl pb-6">
-          <h1 className="sr-only">ยอดค้าง</h1>
+          <h1 className="sr-only">{t.balances.heading}</h1>
 
           <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
             <div className="min-w-0">
-              <p className="text-sm">คนอื่นติดเรา</p>
+              <p className="text-sm">{t.balances.othersOweMe}</p>
               <p key={owedToMe} className={`fade-in money text-2xl font-semibold wrap-anywhere whitespace-normal ${owedToMe > 0 ? 'text-debt' : ''}`}>
                 {formatBaht(owedToMe)}
               </p>
             </div>
             <div className="min-w-0">
-              <p className="text-sm">เราติดคนอื่น</p>
+              <p className="text-sm">{t.balances.iOweOthers}</p>
               <p key={iOwe} className={`fade-in money text-2xl font-semibold wrap-anywhere whitespace-normal ${iOwe > 0 ? 'text-debt' : ''}`}>
                 {formatBaht(iOwe)}
               </p>
@@ -173,11 +175,11 @@ export function BalancesScreen({ data, active, ...actions }: { data: AppData; ac
           {failed && (
             <p className="attention mb-3" role="alert">
               <TriangleAlert aria-hidden size={16} />
-              <span>บันทึกไม่ได้ พื้นที่ในเครื่องอาจเต็ม ลองใหม่อีกที</span>
+              <span>{t.saveFailed}</span>
             </p>
           )}
 
-          <Tabs label="ยอดค้าง" tabs={TABS} value={tab} panelId="balances-panel" onChange={setTab} />
+          <Tabs label={t.balances.heading} tabs={tabs} value={tab} panelId="balances-panel" onChange={setTab} />
 
           <div id="balances-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
             {tab === 'people' ? (
@@ -205,7 +207,10 @@ export function BalancesScreen({ data, active, ...actions }: { data: AppData; ac
           net={netOf(sheetPerson.id)}
           onRecord={(amount) => {
             const net = netOf(sheetPerson.id)
-            const text = `${net > 0 ? `${sheetPerson.name} คืนเงิน` : `เราคืนเงิน ${sheetPerson.name}`} ${formatBaht(amount)}`
+            const text =
+              net > 0
+                ? t.balances.theyRepaid(personName(sheetPerson), formatBaht(amount))
+                : t.balances.iRepaid(personName(sheetPerson), formatBaht(amount))
             return change(actions.onRepay(sheetPerson.id, amount), text)
           }}
           onClose={() => setSheet(null)}
@@ -218,7 +223,9 @@ export function BalancesScreen({ data, active, ...actions }: { data: AppData; ac
           personId={sheet.personId}
           onSave={(input) => {
             const who = byId.get(input.lenderId === 'me' ? input.borrowerId : input.lenderId)
-            const text = `${input.lenderId === 'me' ? `เราให้ ${who?.name} ยืม` : `เรายืมจาก ${who?.name}`} ${formatBaht(input.amount)}`
+            const name = who ? personName(who) : ''
+            const text =
+              input.lenderId === 'me' ? t.balances.iLent(name, formatBaht(input.amount)) : t.balances.iBorrowed(name, formatBaht(input.amount))
             return change(actions.onSaveLoan(input), text)
           }}
           onGoToBill={actions.onGoToBill}
@@ -244,13 +251,14 @@ function PeopleList({
   onLoan: () => void
   onGoToBill: () => void
 }) {
+  const t = useT()
   return (
     <>
       {listed.length === 0 ? (
         <div className="space-y-3 py-2">
-          <p>ยังไม่มีใครติดใคร หารบิลได้ที่แท็บหารบิล</p>
+          <p>{t.balances.emptyPeople}</p>
           <button type="button" className="btn" onClick={onGoToBill}>
-            ไปหารบิล
+            {t.goToBill}
           </button>
         </div>
       ) : (
@@ -260,8 +268,8 @@ function PeopleList({
               <button
                 id={`person-${person.id}`}
                 type="button"
-                className="press flex min-w-0 flex-[1_1_13rem] items-center gap-3 py-1 text-left"
-                aria-label={`${person.name} ${net > 0 ? 'ติดเรา' : net < 0 ? 'เราติด' : 'เคลียร์แล้ว'} ${net === 0 ? '' : formatBaht(Math.abs(net))}`}
+                className="press flex min-h-11 min-w-0 flex-[1_1_13rem] items-center gap-3 py-1 text-left"
+                aria-label={t.balances.rowAria(personName(person), net, formatBaht(Math.abs(net)))}
                 onClick={() => onOpen(person.id)}
               >
                 <span className="min-w-0 flex-1">
@@ -270,12 +278,12 @@ function PeopleList({
                 {net === 0 ? (
                   <span className="settle flex items-center gap-1 text-paid">
                     <Check aria-hidden size={18} />
-                    เคลียร์แล้ว
+                    {t.cleared}
                   </span>
                 ) : (
                   <span className="flex-none text-right">
                     <span className="block">
-                      <span className="mr-1.5 text-sm font-medium">{net > 0 ? 'ติดเรา' : 'เราติด'}</span>
+                      <span className="mr-1.5 text-sm font-medium">{net > 0 ? t.owesMe : t.iOwe}</span>
                       <span key={net} className="fade-in money text-debt">
                         {formatBaht(Math.abs(net))}
                       </span>
@@ -284,9 +292,9 @@ function PeopleList({
                 )}
               </button>
               {net !== 0 && (
-                <button type="button" className="btn" aria-label={`${net > 0 ? 'จ่ายแล้ว' : 'เราจ่ายแล้ว'} ${person.name}`} onClick={() => onMarkPaid(person, net)}>
+                <button type="button" className="btn" aria-label={t.balances.paidAria(net > 0, personName(person))} onClick={() => onMarkPaid(person, net)}>
                   <Check aria-hidden size={18} />
-                  จ่ายแล้ว
+                  {t.paid}
                 </button>
               )}
             </li>
@@ -295,7 +303,7 @@ function PeopleList({
       )}
       <button type="button" className="btn mt-4" onClick={onLoan}>
         <Plus aria-hidden size={18} />
-        บันทึกยืมเงิน
+        {t.balances.addLoan}
       </button>
     </>
   )
@@ -310,14 +318,15 @@ function BillsList({
   onMarkPaid: (row: BillRow, person: Person, open: Satang) => void
   onGoToBill: () => void
 }) {
+  const t = useT()
   const { open, settled } = billRows(data.entries, data.people, 'me')
 
   if (open.length === 0 && settled.length === 0) {
     return (
       <div className="space-y-3 py-2">
-        <p>ยังไม่มีบิลที่มีเพื่อนหาร หารบิลได้ที่แท็บหารบิล</p>
+        <p>{t.balances.emptyBills}</p>
         <button type="button" className="btn" onClick={onGoToBill}>
-          ไปหารบิล
+          {t.goToBill}
         </button>
       </div>
     )
@@ -325,7 +334,7 @@ function BillsList({
 
   return (
     <>
-      {open.length === 0 && <p className="py-2">ทุกบิลเคลียร์แล้ว</p>}
+      {open.length === 0 && <p className="py-2">{t.balances.allCleared}</p>}
       <ul>
         {open.map((row) => (
           <BillItem key={row.bill.id} row={row} onMarkPaid={onMarkPaid} />
@@ -335,7 +344,7 @@ function BillsList({
         <details className="group mt-3">
           <summary className="flex min-h-11 items-center gap-2">
             <ChevronDown aria-hidden size={16} className="group-open:rotate-180" />
-            เคลียร์แล้ว {settled.length} บิล
+            {t.balances.clearedBills(settled.length)}
           </summary>
           <ul>
             {settled.map((row) => (
@@ -355,12 +364,13 @@ function BillItem({
   row: BillRow
   onMarkPaid: (row: BillRow, person: Person, open: Satang) => void
 }) {
+  const t = useT()
   return (
     <li className="border-b border-line py-2">
       <div className="flex items-baseline gap-3">
         <span className="min-w-0 flex-1">
-          <span className="block font-medium wrap-anywhere">{row.bill.title.trim() || 'บิลไม่มีชื่อ'}</span>
-          <span className="block text-sm">{formatThaiDate(row.bill.date)}</span>
+          <span className="block font-medium wrap-anywhere">{row.bill.title.trim() || t.untitledBill}</span>
+          <span className="block text-sm">{formatDate(row.bill.date)}</span>
         </span>
         <span className="money">{formatBaht(row.total)}</span>
       </div>
@@ -374,16 +384,16 @@ function BillItem({
               <span className="settle flex-none text-right text-paid">
                 <span className="flex items-center justify-end gap-1.5">
                   <Check aria-hidden size={18} />
-                  <span>{netted ? 'หักกันแล้ว' : 'จ่ายแล้ว'}</span>
+                  <span>{netted ? t.balances.netted : t.paid}</span>
                   <span className="money">{formatBaht(Math.abs(owed))}</span>
                 </span>
-                {netted && <span className="block text-sm">{owed > 0 ? 'หักกับที่เราติดเขา' : 'หักกับที่เขาติดเรา'}</span>}
+                {netted && <span className="block text-sm">{owed > 0 ? t.balances.nettedWithMine : t.balances.nettedWithTheirs}</span>}
               </span>
             ) : (
               <>
                 <span className="flex-none text-right">
                   <span className="block">
-                    <span className="mr-1.5 text-sm font-medium">{open > 0 ? 'ติดเรา' : 'เราติด'}</span>
+                    <span className="mr-1.5 text-sm font-medium">{open > 0 ? t.owesMe : t.iOwe}</span>
                     <span key={open} className="fade-in money text-debt">
                       {formatBaht(Math.abs(open))}
                     </span>
@@ -392,11 +402,11 @@ function BillItem({
                 <button
                   type="button"
                   className="btn"
-                  aria-label={`${open > 0 ? 'จ่ายแล้ว' : 'เราจ่ายแล้ว'} ${person.name} ${row.bill.title.trim() || 'บิลไม่มีชื่อ'}`}
+                  aria-label={t.balances.paidBillAria(open > 0, personName(person), row.bill.title.trim() || t.untitledBill)}
                   onClick={() => onMarkPaid(row, person, open)}
                 >
                   <Check aria-hidden size={18} />
-                  {open > 0 ? 'จ่ายแล้ว' : 'เราจ่ายแล้ว'}
+                  {open > 0 ? t.paid : t.iPaid}
                 </button>
               </>
             )}

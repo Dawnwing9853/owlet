@@ -5,6 +5,7 @@ import type { Person, Satang } from '../../domain/types'
 import { MoneyInput } from '../../ui/MoneyInput'
 import { Sheet } from '../../ui/Sheet'
 import { closeSheet } from '../../ui/closeSheet'
+import { personName, useT } from '../../i18n'
 
 interface Props {
   person: Person
@@ -17,6 +18,7 @@ interface Props {
 
 /** บันทึกคืนเงิน: partly or in full, or more than is owed. */
 export function RepaySheet({ person, net, onRecord, onClose }: Props) {
+  const t = useT()
   const [text, setText] = useState('')
   const [showError, setShowError] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -38,17 +40,17 @@ export function RepaySheet({ person, net, onRecord, onClose }: Props) {
 
   return (
     <Sheet
-      title={theyPay ? `${person.name} คืนเงินเรา` : `เราคืนเงิน ${person.name}`}
+      title={theyPay ? t.repay.titleThey(personName(person)) : t.repay.titleMine(personName(person))}
       titleId="repay-title"
       onClose={onClose}
     >
       <p className="mt-1">
-        {theyPay ? 'ติดเรา' : 'เราติด'} <span className="money">{formatBaht(owed)}</span>
+        {theyPay ? t.owesMe : t.iOwe} <span className="money">{formatBaht(owed)}</span>
       </p>
 
       <div className="mt-3 space-y-2">
         <label htmlFor="repay-amount" className="block">
-          คืนเท่าไหร่
+          {t.repay.howMuch}
         </label>
         <div className="flex flex-wrap items-center gap-2">
           <MoneyInput
@@ -59,22 +61,22 @@ export function RepaySheet({ person, net, onRecord, onClose }: Props) {
               setText(value)
               setFailed(false)
             }}
-            error={invalid ? 'ใส่ตัวเลข เช่น 500 หรือ 0.50' : null}
+            error={invalid ? t.numberHint('500') : null}
             showError={showError}
             placeholder="0.00"
             autoFocus
             enterKeyHint="done"
           />
           <button type="button" className="btn btn-suggestion" onClick={() => setText((owed / 100).toFixed(2))}>
-            เต็มจำนวน
+            {t.repay.full}
           </button>
         </div>
         {extra > 0 && (
           <p className="attention text-sm" role="status">
             <TriangleAlert aria-hidden size={16} />
             <span>
-              เกินที่ติด <span className="money">{formatBaht(extra)}</span>{' '}
-              {theyPay ? `จะกลายเป็นเราติด ${person.name}` : `จะกลายเป็น ${person.name} ติดเรา`}{' '}
+              {t.repay.over} <span className="money">{formatBaht(extra)}</span>{' '}
+              {theyPay ? t.repay.becomesIOwe(personName(person)) : t.repay.becomesOwesMe(personName(person))}{' '}
               <span className="money">{formatBaht(extra)}</span>
             </span>
           </p>
@@ -82,17 +84,17 @@ export function RepaySheet({ person, net, onRecord, onClose }: Props) {
         {failed && (
           <p className="attention text-sm" role="alert">
             <TriangleAlert aria-hidden size={16} />
-            <span>บันทึกไม่ได้ พื้นที่ในเครื่องอาจเต็ม ลองใหม่อีกที</span>
+            <span>{t.saveFailed}</span>
           </p>
         )}
       </div>
 
       <div className="mt-4 flex gap-2">
         <button type="button" className="btn btn-primary flex-1" onClick={save}>
-          บันทึก
+          {t.save}
         </button>
         <button type="button" className="btn btn-quiet" onClick={closeSheet}>
-          ยกเลิก
+          {t.cancel}
         </button>
       </div>
     </Sheet>

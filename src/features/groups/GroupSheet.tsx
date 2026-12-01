@@ -5,6 +5,7 @@ import type { GroupInput } from '../../storage/repository'
 import { PersonToggle } from '../../ui/PersonChip'
 import { Sheet } from '../../ui/Sheet'
 import { closeSheet } from '../../ui/closeSheet'
+import { useT } from '../../i18n'
 
 interface Props {
   /** Set when editing. */
@@ -21,6 +22,7 @@ interface Props {
 }
 
 export function GroupSheet({ group, people, lockedIds, onAddFriend, onSave, onClose }: Props) {
+  const t = useT()
   const [name, setName] = useState(group?.name ?? '')
   const [picked, setPicked] = useState<PersonId[]>(() => group?.memberIds.filter((id) => id !== 'me') ?? [])
   const [newName, setNewName] = useState('')
@@ -28,9 +30,9 @@ export function GroupSheet({ group, people, lockedIds, onAddFriend, onSave, onCl
   const [showError, setShowError] = useState(false)
   const [failed, setFailed] = useState(false)
 
-  const nameError = name.trim() === '' ? 'ใส่ชื่อกลุ่มก่อน' : null
-  const membersError = picked.length === 0 ? 'เลือกเพื่อนอย่างน้อยหนึ่งคน' : null
-  const title = group ? 'แก้กลุ่ม' : 'สร้างกลุ่ม'
+  const nameError = name.trim() === '' ? t.groups.nameRequired : null
+  const membersError = picked.length === 0 ? t.groups.membersRequired : null
+  const title = group ? t.groups.sheetEdit : t.groups.sheetCreate
 
   function toggle(id: PersonId) {
     if (lockedIds.has(id)) return
@@ -39,7 +41,7 @@ export function GroupSheet({ group, people, lockedIds, onAddFriend, onSave, onCl
 
   function addFriend(event: FormEvent) {
     event.preventDefault()
-    if (newName.trim() === '') return setAddError('ใส่ชื่อก่อน')
+    if (newName.trim() === '') return setAddError(t.enterNameFirst)
     const result = onAddFriend(newName)
     if ('error' in result) return setAddError(result.error)
     setPicked((list) => [...list, result.id])
@@ -62,14 +64,14 @@ export function GroupSheet({ group, people, lockedIds, onAddFriend, onSave, onCl
       <div className="mt-3 space-y-4">
         <div className="space-y-2">
           <label htmlFor="group-name" className="block">
-            ชื่อกลุ่ม
+            {t.groups.name}
           </label>
           <input
             id="group-name"
             className="field"
             autoComplete="off"
             enterKeyHint="done"
-            placeholder="เช่น ทริปเขาใหญ่"
+            placeholder={t.groups.namePlaceholder}
             value={name}
             aria-invalid={showError && nameError !== null}
             aria-describedby={showError && nameError !== null ? 'group-name-error' : undefined}
@@ -84,8 +86,8 @@ export function GroupSheet({ group, people, lockedIds, onAddFriend, onSave, onCl
         </div>
 
         <div>
-          <p id="group-members">ใครอยู่ในกลุ่ม</p>
-          <p className="text-sm">เราอยู่ในทุกกลุ่มอยู่แล้ว</p>
+          <p id="group-members">{t.groups.whoIn}</p>
+          <p className="text-sm">{t.groups.meIn}</p>
           <div className="mt-2 flex flex-wrap gap-2.5" role="group" aria-labelledby="group-members">
             {people.map((person) => (
               <PersonToggle
@@ -98,7 +100,7 @@ export function GroupSheet({ group, people, lockedIds, onAddFriend, onSave, onCl
             ))}
           </div>
           {people.some((p) => lockedIds.has(p.id)) && (
-            <p className="mt-2 text-sm">คนที่มีรายการในกลุ่มแล้วเอาออกไม่ได้</p>
+            <p className="mt-2 text-sm">{t.groups.cannotRemove}</p>
           )}
           {showError && membersError !== null && (
             <p className="attention mt-2 text-sm" role="alert">
@@ -108,12 +110,12 @@ export function GroupSheet({ group, people, lockedIds, onAddFriend, onSave, onCl
           )}
           <form className="mt-3 flex flex-wrap items-start gap-2" onSubmit={addFriend}>
             <label htmlFor="group-new-friend" className="sr-only">
-              ชื่อเพื่อนใหม่
+              {t.newFriendName}
             </label>
             <input
               id="group-new-friend"
               className="field flex-1 basis-40"
-              placeholder="ชื่อเพื่อนใหม่"
+              placeholder={t.newFriendName}
               autoComplete="off"
               enterKeyHint="done"
               value={newName}
@@ -124,7 +126,7 @@ export function GroupSheet({ group, people, lockedIds, onAddFriend, onSave, onCl
             />
             <button type="submit" className="btn">
               <UserPlus aria-hidden size={18} />
-              เพิ่ม
+              {t.add}
             </button>
             {addError && (
               <p className="attention basis-full text-sm" role="alert">
@@ -138,17 +140,17 @@ export function GroupSheet({ group, people, lockedIds, onAddFriend, onSave, onCl
         {failed && (
           <p className="attention text-sm" role="alert">
             <TriangleAlert aria-hidden size={16} />
-            <span>บันทึกไม่ได้ พื้นที่ในเครื่องอาจเต็ม ลองใหม่อีกที</span>
+            <span>{t.saveFailed}</span>
           </p>
         )}
       </div>
 
       <div className="mt-4 flex gap-2">
         <button type="button" className="btn btn-primary flex-1" onClick={save}>
-          บันทึก
+          {t.save}
         </button>
         <button type="button" className="btn btn-quiet" onClick={closeSheet}>
-          ยกเลิก
+          {t.cancel}
         </button>
       </div>
     </Sheet>

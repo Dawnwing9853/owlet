@@ -1,6 +1,7 @@
 import { Circle, CircleCheck } from 'lucide-react'
 import { colorSlotOf } from '../domain/colors'
 import type { Person } from '../domain/types'
+import { personName, useT } from '../i18n'
 
 /** Soft chips get a darker rim of their own hue; solid chips and mine need none. */
 function colorsOf(person: Person) {
@@ -14,9 +15,10 @@ function colorsOf(person: Person) {
 }
 
 export function PersonChip({ person }: { person: Person }) {
+  useT()
   return (
     <span className="chip" style={colorsOf(person)}>
-      <span>{person.name}</span>
+      <span>{personName(person)}</span>
     </span>
   )
 }
@@ -32,6 +34,7 @@ export function PersonToggle({
   onToggle: () => void
   id?: string
 }) {
+  useT()
   // Both icons are the same size, so nothing moves when the state changes.
   const Icon = selected ? CircleCheck : Circle
   return (
@@ -44,7 +47,7 @@ export function PersonToggle({
       onClick={onToggle}
     >
       <Icon aria-hidden size={18} strokeWidth={2.25} />
-      <span>{person.name}</span>
+      <span>{personName(person)}</span>
     </button>
   )
 }

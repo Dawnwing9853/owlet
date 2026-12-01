@@ -4,6 +4,7 @@ import type { Person, PersonId } from '../../domain/types'
 import { PersonToggle } from '../../ui/PersonChip'
 import { focusAfterRender } from '../../ui/focus'
 import { personUsage, removePerson, addPerson, selectEveryone, type BillForm } from './billForm'
+import { personName, useT } from '../../i18n'
 
 interface Props {
   form: BillForm
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export function PeopleSection({ form, people, onChange, onAddFriend }: Props) {
+  const t = useT()
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [leaving, setLeaving] = useState<Person | null>(null)
@@ -28,7 +30,7 @@ export function PeopleSection({ form, people, onChange, onAddFriend }: Props) {
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (name.trim() === '') return setError('ใส่ชื่อก่อน')
+    if (name.trim() === '') return setError(t.enterNameFirst)
     const result = onAddFriend(name)
     if ('error' in result) return setError(result.error)
     onChange(addPerson(form, result.id))
@@ -42,8 +44,8 @@ export function PeopleSection({ form, people, onChange, onAddFriend }: Props) {
   return (
     <section className="section space-y-3" aria-labelledby="people-heading">
       <h2 id="people-heading" className="flex items-baseline justify-between gap-3 text-lg font-medium">
-        ใครมาบ้าง
-        <span className="text-base font-normal">{form.peopleIds.length} คน</span>
+        {t.people.who}
+        <span className="text-base font-normal">{t.headCount(form.peopleIds.length)}</span>
       </h2>
 
       <div className="flex flex-wrap gap-2.5">
@@ -77,16 +79,15 @@ export function PeopleSection({ form, people, onChange, onAddFriend }: Props) {
           }}
         >
           <Users aria-hidden size={18} />
-          {allIn ? 'มาครบทุกคนแล้ว' : 'เลือกทุกคน'}
+          {allIn ? t.people.allIn : t.assign.selectAll}
         </button>
       )}
 
       {leaving && leavingUsage && (
         <div className="rounded-xl border-2 border-gold-text bg-paper p-3" role="alert">
           <p className="wrap-anywhere">
-            เอา {leaving.name} ออกจากบิล?
-            {leavingUsage.items > 0 && ` ตอนนี้หารอยู่ ${leavingUsage.items} รายการ`}
-            {leavingUsage.paid && ' และใส่ยอดจ่ายไว้แล้ว'}
+            {t.people.removeAsk(personName(leaving))}
+            {t.people.removeDetail(leavingUsage.items, leavingUsage.paid)}
           </p>
           <div className="mt-2 flex gap-2">
             <button
@@ -98,7 +99,7 @@ export function PeopleSection({ form, people, onChange, onAddFriend }: Props) {
                 focusAfterRender(`bill-person-${leaving.id}`)
               }}
             >
-              เอาออก
+              {t.people.remove}
             </button>
             <button
               type="button"
@@ -109,7 +110,7 @@ export function PeopleSection({ form, people, onChange, onAddFriend }: Props) {
                 focusAfterRender(`bill-person-${leaving.id}`)
               }}
             >
-              ยกเลิก
+              {t.cancel}
             </button>
           </div>
         </div>
@@ -117,12 +118,12 @@ export function PeopleSection({ form, people, onChange, onAddFriend }: Props) {
 
       <form className="flex flex-wrap items-start gap-2" onSubmit={submit}>
         <label htmlFor="new-friend" className="sr-only">
-          ชื่อเพื่อนใหม่
+          {t.newFriendName}
         </label>
         <input
           id="new-friend"
           className="field flex-1 basis-40"
-          placeholder="ชื่อเพื่อนใหม่"
+          placeholder={t.newFriendName}
           autoComplete="off"
           enterKeyHint="done"
           value={name}
@@ -133,7 +134,7 @@ export function PeopleSection({ form, people, onChange, onAddFriend }: Props) {
         />
         <button type="submit" className="btn">
           <UserPlus aria-hidden size={18} />
-          เพิ่ม
+          {t.add}
         </button>
         {error && (
           <p className="attention basis-full text-sm" role="alert">

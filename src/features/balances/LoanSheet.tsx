@@ -9,6 +9,7 @@ import { PersonToggle } from '../../ui/PersonChip'
 import { Sheet } from '../../ui/Sheet'
 import { closeSheet } from '../../ui/closeSheet'
 import { friendsToList } from '../settings/history'
+import { useT } from '../../i18n'
 
 type Direction = 'lent' | 'borrowed'
 
@@ -24,6 +25,7 @@ interface Props {
 }
 
 export function LoanSheet({ people, groups, personId, onSave, onGoToBill, onClose }: Props) {
+  const t = useT()
   const friends = friendsToList(people)
   const [direction, setDirection] = useState<Direction>('lent')
   const [picked, setPicked] = useState<PersonId | null>(personId ?? null)
@@ -36,14 +38,14 @@ export function LoanSheet({ people, groups, personId, onSave, onGoToBill, onClos
 
   if (friends.length === 0) {
     return (
-      <Sheet title="บันทึกยืมเงิน" titleId="loan-title" onClose={onClose}>
-        <p className="my-3">ยังไม่มีเพื่อน เพิ่มได้ตอนหารบิล</p>
+      <Sheet title={t.loan.title} titleId="loan-title" onClose={onClose}>
+        <p className="my-3">{t.loan.noFriends}</p>
         <div className="flex gap-2">
           <button type="button" className="btn" onClick={() => (onGoToBill(), onClose())}>
-            ไปหารบิล
+            {t.goToBill}
           </button>
           <button type="button" className="btn btn-quiet" onClick={closeSheet}>
-            ปิด
+            {t.close}
           </button>
         </div>
       </Sheet>
@@ -55,8 +57,8 @@ export function LoanSheet({ people, groups, personId, onSave, onGoToBill, onClos
   const groupId = groupOptions.some((g) => g.id === groupPick) ? groupPick : null
 
   const amount: Satang | null = parseBaht(text)
-  const amountError = text.trim() === '' || amount === null || amount === 0 ? 'ใส่ตัวเลข เช่น 500 หรือ 0.50' : null
-  const dateError = date === '' ? 'เลือกวันที่' : null
+  const amountError = text.trim() === '' || amount === null || amount === 0 ? t.numberHint('500') : null
+  const dateError = date === '' ? t.loan.pickDate : null
 
   function save() {
     if (picked === null) return document.getElementById(`loan-person-${friends[0]!.id}`)?.focus()
@@ -79,15 +81,15 @@ export function LoanSheet({ people, groups, personId, onSave, onGoToBill, onClos
   }
 
   return (
-    <Sheet title="บันทึกยืมเงิน" titleId="loan-title" onClose={onClose}>
+    <Sheet title={t.loan.title} titleId="loan-title" onClose={onClose}>
       <div className="mt-3 space-y-4">
         <fieldset>
-          <legend className="sr-only">ใครให้ใครยืม</legend>
-          <div className="flex gap-2" role="radiogroup" aria-label="ใครให้ใครยืม">
+          <legend className="sr-only">{t.loan.direction}</legend>
+          <div className="flex gap-2" role="radiogroup" aria-label={t.loan.direction}>
             {(
               [
-                ['lent', 'เราให้ยืม'],
-                ['borrowed', 'เราไปยืม'],
+                ['lent', t.loan.lent],
+                ['borrowed', t.loan.borrowed],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -105,7 +107,7 @@ export function LoanSheet({ people, groups, personId, onSave, onGoToBill, onClos
         </fieldset>
 
         <div>
-          <p id="loan-who">{direction === 'lent' ? 'ให้ใครยืม' : 'ยืมจากใคร'}</p>
+          <p id="loan-who">{direction === 'lent' ? t.loan.whoBorrows : t.loan.whoLends}</p>
           <div className="mt-2 flex flex-wrap gap-2.5" role="group" aria-labelledby="loan-who">
             {friends.map((person) => (
               <PersonToggle
@@ -122,7 +124,7 @@ export function LoanSheet({ people, groups, personId, onSave, onGoToBill, onClos
         {groupOptions.length > 0 && (
           <div>
             <p id="loan-group">
-              กลุ่ม <span className="text-sm">(ไม่ใส่ก็ได้)</span>
+              {t.loan.group} <span className="text-sm">{t.optional}</span>
             </p>
             <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-labelledby="loan-group">
               {[null, ...groupOptions].map((g) => (
@@ -134,7 +136,7 @@ export function LoanSheet({ people, groups, personId, onSave, onGoToBill, onClos
                   className={`btn wrap-anywhere ${(groupId ?? null) === (g?.id ?? null) ? 'btn-primary' : ''}`}
                   onClick={() => setGroupPick(g?.id ?? null)}
                 >
-                  {g ? g.name || 'กลุ่มไม่มีชื่อ' : 'ไม่มีกลุ่ม'}
+                  {g ? g.name || t.untitledGroup : t.noGroup}
                 </button>
               ))}
             </div>
@@ -143,7 +145,7 @@ export function LoanSheet({ people, groups, personId, onSave, onGoToBill, onClos
 
         <div className="space-y-2">
           <label htmlFor="loan-amount" className="block">
-            เท่าไหร่
+            {t.howMuch}
           </label>
           <div className="flex flex-wrap items-center gap-2">
             <MoneyInput
@@ -163,7 +165,7 @@ export function LoanSheet({ people, groups, personId, onSave, onGoToBill, onClos
 
         <div className="space-y-2">
           <label htmlFor="loan-date" className="block">
-            วันที่
+            {t.date}
           </label>
           <input
             id="loan-date"
@@ -177,14 +179,14 @@ export function LoanSheet({ people, groups, personId, onSave, onGoToBill, onClos
 
         <div className="space-y-2">
           <label htmlFor="loan-note" className="block">
-            โน้ต <span className="text-sm">(ไม่ใส่ก็ได้)</span>
+            {t.note} <span className="text-sm">{t.optional}</span>
           </label>
           <input
             id="loan-note"
             className="field"
             autoComplete="off"
             enterKeyHint="done"
-            placeholder="เช่น ค่าแท็กซี่"
+            placeholder={t.loan.notePlaceholder}
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />
@@ -193,17 +195,17 @@ export function LoanSheet({ people, groups, personId, onSave, onGoToBill, onClos
         {failed && (
           <p className="attention text-sm" role="alert">
             <TriangleAlert aria-hidden size={16} />
-            <span>บันทึกไม่ได้ พื้นที่ในเครื่องอาจเต็ม ลองใหม่อีกที</span>
+            <span>{t.saveFailed}</span>
           </p>
         )}
       </div>
 
       <div className="mt-4 flex gap-2">
         <button type="button" className="btn btn-primary flex-1" onClick={save}>
-          บันทึก
+          {t.save}
         </button>
         <button type="button" className="btn btn-quiet" onClick={closeSheet}>
-          ยกเลิก
+          {t.cancel}
         </button>
       </div>
     </Sheet>

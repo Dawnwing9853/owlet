@@ -15,6 +15,7 @@ import {
   type BillForm,
 } from './billForm'
 import { nameFieldId, priceFieldId } from './fieldIds'
+import { useT } from '../../i18n'
 
 interface Props {
   form: BillForm
@@ -29,6 +30,7 @@ interface Props {
 }
 
 export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, showErrors, people }: Props) {
+  const t = useT()
   const [extrasOpen, setExtrasOpen] = useState(false)
 
   function goToNext(rowId: string) {
@@ -50,9 +52,9 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
   // A mistake inside the folded part must never stay hidden.
   const showExtras = extrasOpen || serviceError || (showErrors && amountError(form.discountText) !== null)
   const extrasSummary = [
-    form.serviceOn && !serviceError && `เซอร์วิส ${form.servicePctText.trim()}%`,
+    form.serviceOn && !serviceError && t.items.serviceSummary(form.servicePctText.trim()),
     form.vat && 'VAT 7%',
-    form.discountText.trim() !== '' && 'ส่วนลด',
+    form.discountText.trim() !== '' && t.items.discountShort,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -62,12 +64,12 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
       <div className="space-y-3">
         <div>
           <label htmlFor="bill-title" className="block">
-            ชื่อบิล
+            {t.items.billName}
           </label>
           <input
             id="bill-title"
             className="field"
-            placeholder="เช่น หมูกระทะวันศุกร์"
+            placeholder={t.items.billNamePlaceholder}
             autoComplete="off"
             value={form.title}
             onChange={(event) => onChange({ ...form, title: event.target.value })}
@@ -75,7 +77,7 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
         </div>
         <div>
           <label htmlFor="bill-date" className="block">
-            วันที่
+            {t.date}
           </label>
           <input
             id="bill-date"
@@ -91,7 +93,7 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
 
       <section className="section space-y-3" aria-labelledby="items-heading">
         <h2 id="items-heading" className="text-lg font-medium">
-          รายการ
+          {t.items.heading}
         </h2>
 
         <ol className="space-y-2">
@@ -100,8 +102,8 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
               <input
                 id={nameFieldId(row.id)}
                 className="field flex-1 basis-0"
-                placeholder={`รายการ ${index + 1}`}
-                aria-label={`ชื่อรายการ ${index + 1}`}
+                placeholder={t.itemN(index + 1)}
+                aria-label={t.items.nameAria(index + 1)}
                 autoComplete="off"
                 enterKeyHint="next"
                 value={row.name}
@@ -113,8 +115,8 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
               <div className="contents [&>input]:w-28 [&>p]:order-last">
                 <MoneyInput
                   id={priceFieldId(row.id)}
-                  aria-label={`ราคารายการ ${index + 1}`}
-                  placeholder="ราคา"
+                  aria-label={t.items.priceAria(index + 1)}
+                  placeholder={t.items.price}
                   enterKeyHint="next"
                   value={row.priceText}
                   error={priceError(row)}
@@ -126,13 +128,13 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
               <button
                 type="button"
                 className="btn btn-quiet btn-icon"
-                aria-label={`ลบรายการ ${index + 1} ${row.name}`}
+                aria-label={t.items.removeAria(index + 1, row.name)}
                 id={`remove-${row.id}`}
                 onClick={() => {
                   const next = removeRow(form, row.id, newId('i'))
                   // An empty row holds nothing worth offering back.
                   if (isBlankRow(row)) onChange(next)
-                  else onUndoableChange(next, `ลบ ${row.name.trim() || `รายการ ${index + 1}`} แล้ว`, `remove-${row.id}`)
+                  else onUndoableChange(next, t.items.removed(row.name.trim() || t.itemN(index + 1)), `remove-${row.id}`)
                   // The same button on the row that moved up: no keyboard pops open.
                   focusAfterRender(`remove-${next.items[Math.min(index, next.items.length - 1)]!.id}`)
                 }}
@@ -154,7 +156,7 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
             }}
           >
             <Plus aria-hidden size={18} />
-            เพิ่มรายการ
+            {t.items.addItem}
           </button>
           <button
             type="button"
@@ -166,7 +168,7 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
             }}
           >
             <Split aria-hidden size={18} />
-            หารเท่าทั้งบิล
+            {t.items.splitWhole}
           </button>
         </div>
       </section>
@@ -180,7 +182,7 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
           onClick={() => setExtrasOpen(!extrasOpen)}
         >
           <span className="wrap-anywhere text-left">
-            ค่าอื่น ๆ
+            {t.items.extras}
             {extrasSummary && <span className="font-normal"> · {extrasSummary}</span>}
           </span>
           <ChevronDown aria-hidden size={18} className={showExtras ? 'rotate-180' : ''} />
@@ -195,7 +197,7 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
               checked={form.serviceOn}
               onChange={(event) => onChange({ ...form, serviceOn: event.target.checked })}
             />
-            เซอร์วิสชาร์จ
+            {t.items.serviceCharge}
           </label>
           <div className="flex items-center gap-2">
             <input
@@ -204,7 +206,7 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
               type="text"
               inputMode="decimal"
               autoComplete="off"
-              aria-label="เซอร์วิสชาร์จกี่เปอร์เซ็นต์"
+              aria-label={t.items.servicePctAria}
               aria-invalid={serviceError}
               aria-describedby={serviceError ? 'service-error' : undefined}
               disabled={!form.serviceOn}
@@ -216,7 +218,7 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
           {serviceError && (
             <p id="service-error" className="attention basis-full justify-end text-sm">
               <TriangleAlert aria-hidden size={16} />
-              <span>ใส่ 0 ถึง 100</span>
+              <span>{t.items.range}</span>
             </p>
           )}
         </div>
@@ -228,17 +230,17 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
             checked={form.vat}
             onChange={(event) => onChange({ ...form, vat: event.target.checked })}
           />
-          บวก VAT 7%
+          {t.items.vat}
         </label>
 
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <label htmlFor="discount" className="flex min-h-11 items-center">
-            ส่วนลด (บาท)
+            {t.items.discountBaht}
           </label>
           <div className="contents [&>input]:w-32">
             <MoneyInput
               id="discount"
-              placeholder="ไม่มี"
+              placeholder={t.items.none}
               value={form.discountText}
               error={amountError(form.discountText)}
               showError={showErrors}

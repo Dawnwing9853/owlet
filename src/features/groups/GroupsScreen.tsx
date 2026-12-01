@@ -13,6 +13,7 @@ import { FriendsList } from './FriendsList'
 import { GroupDetail } from './GroupDetail'
 import { GroupSheet } from './GroupSheet'
 import { groupEntries, groupRows, type GroupRow } from './groups'
+import { useT } from '../../i18n'
 
 export interface GroupsActions {
   onCreate: (input: GroupInput) => SaveResult<Group>
@@ -26,17 +27,18 @@ export interface GroupsActions {
 }
 
 type Tab = 'groups' | 'names'
-const TABS = [
-  ['groups', 'กลุ่ม'],
-  ['names', 'รายชื่อ'],
-] as const
 
 type Sheet = { kind: 'create' } | { kind: 'edit'; id: string } | null
 
 export function GroupsScreen({ data, active, ...actions }: { data: AppData; active: boolean } & GroupsActions) {
+  const t = useT()
   const [groupId, setGroupId] = useState<string | null>(null)
   const [sheet, setSheet] = useState<Sheet>(null)
   const [tab, setTab] = useState<Tab>('groups')
+  const tabs = [
+    ['groups', t.groups.tabGroups],
+    ['names', t.groups.tabNames],
+  ] as const
 
   const rows = groupRows(data.entries, data.groups, data.people, 'me')
   const current = groupId === null ? null : data.groups.find((g) => g.id === groupId)
@@ -98,8 +100,8 @@ export function GroupsScreen({ data, active, ...actions }: { data: AppData; acti
         />
       ) : (
         <div className="mx-auto w-full max-w-xl pb-6">
-          <h1 className="sr-only">กลุ่มและรายชื่อ</h1>
-          <Tabs label="กลุ่มและรายชื่อ" tabs={TABS} value={tab} panelId="groups-panel" onChange={setTab} />
+          <h1 className="sr-only">{t.groups.tabsLabel}</h1>
+          <Tabs label={t.groups.tabsLabel} tabs={tabs} value={tab} panelId="groups-panel" onChange={setTab} />
 
           <div id="groups-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
           {tab === 'names' ? (
@@ -109,12 +111,12 @@ export function GroupsScreen({ data, active, ...actions }: { data: AppData; acti
           <div className="mb-3 flex justify-end">
             <button type="button" className="btn" onClick={() => setSheet({ kind: 'create' })}>
               <Plus aria-hidden size={18} />
-              สร้างกลุ่ม
+              {t.groups.create}
             </button>
           </div>
 
           {open.length === 0 && archived.length === 0 ? (
-            <p className="py-2">ยังไม่มีกลุ่ม สร้างไว้รวมบิลของทริปหรือก๊วนเดียวกัน</p>
+            <p className="py-2">{t.groups.empty}</p>
           ) : (
             <ul>
               {open.map((row) => (
@@ -127,7 +129,7 @@ export function GroupsScreen({ data, active, ...actions }: { data: AppData; acti
             <details className="group mt-3">
               <summary className="press flex min-h-11 cursor-pointer items-center gap-1">
                 <ChevronDown aria-hidden size={16} className="group-open:rotate-180" />
-                เก็บแล้ว {archived.length} กลุ่ม
+                {t.groups.archivedCount(archived.length)}
               </summary>
               <ul>
                 {archived.map((row) => (
@@ -149,7 +151,7 @@ export function GroupsScreen({ data, active, ...actions }: { data: AppData; acti
           lockedIds={locked}
           onAddFriend={(name) => {
             const result = actions.onAddPerson(name)
-            return result.ok ? { id: result.value.id } : { error: 'เพิ่มไม่ได้ ลองใหม่อีกที' }
+            return result.ok ? { id: result.value.id } : { error: t.groups.addFailed }
           }}
           onSave={(input) => {
             const result = editing ? actions.onUpdate(editing.id, input) : actions.onCreate(input)
@@ -167,6 +169,7 @@ export function GroupsScreen({ data, active, ...actions }: { data: AppData; acti
 }
 
 function GroupItem({ row, onOpen }: { row: GroupRow; onOpen: (id: string) => void }) {
+  const t = useT()
   const { group, members, owedToMe, iOwe, settled } = row
   return (
     <li className="border-b border-line">
@@ -177,7 +180,7 @@ function GroupItem({ row, onOpen }: { row: GroupRow; onOpen: (id: string) => voi
         onClick={() => onOpen(group.id)}
       >
         <span className="min-w-0 flex-[1_1_12rem]">
-          <span className="block font-medium wrap-anywhere">{group.name || 'กลุ่มไม่มีชื่อ'}</span>
+          <span className="block font-medium wrap-anywhere">{group.name || t.untitledGroup}</span>
           <span className="mt-1 flex flex-wrap gap-1.5">
             {members
               .filter((p: Person) => !p.isMe)
@@ -189,19 +192,19 @@ function GroupItem({ row, onOpen }: { row: GroupRow; onOpen: (id: string) => voi
         {settled ? (
           <span className="flex flex-none items-center gap-1 text-paid">
             <Check aria-hidden size={18} />
-            เคลียร์แล้ว
+            {t.cleared}
           </span>
         ) : (
           <span className="flex-none text-right">
             {owedToMe > 0 && (
               <span className="block">
-                <span className="text-sm">ติดเรา </span>
+                <span className="text-sm">{t.owesMe} </span>
                 <span className="money text-debt">{formatBaht(owedToMe)}</span>
               </span>
             )}
             {iOwe > 0 && (
               <span className="block">
-                <span className="text-sm">เราติด </span>
+                <span className="text-sm">{t.iOwe} </span>
                 <span className="money text-debt">{formatBaht(iOwe)}</span>
               </span>
             )}

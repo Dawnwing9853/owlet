@@ -3,12 +3,13 @@ import { useState } from 'react'
 import { formatBaht } from '../../domain/money'
 import type { Bill, Person } from '../../domain/types'
 import { ME_ID } from '../../storage/schema'
-import { formatThaiDate } from '../../ui/format'
+import { formatDate } from '../../ui/format'
 import { focusAfterRender } from '../../ui/focus'
 import { changeBetween } from '../../domain/reminder'
 import { Receipt } from '../../ui/Receipt'
 import { billHistory, billTotal, savedReceipt } from './history'
 import type { AppData } from '../../storage/parse'
+import { useT } from '../../i18n'
 
 export interface HistoryActions {
   /** The saved bill currently open for editing, if any. */
@@ -21,18 +22,17 @@ export interface HistoryActions {
   onGoToBill: () => void
 }
 
-const nameOf = (bill: Bill) => bill.title || 'บิลไม่มีชื่อ'
-
 export function HistoryList({ data, ...actions }: { data: AppData } & HistoryActions) {
+  const t = useT()
   const [openId, setOpenId] = useState<string | null>(null)
   const bills = billHistory(data.entries)
 
   if (bills.length === 0) {
     return (
       <div className="space-y-3 py-4">
-        <p>บิลที่บันทึกจะมาอยู่ตรงนี้</p>
+        <p>{t.history.empty}</p>
         <button type="button" className="btn" onClick={actions.onGoToBill}>
-          ไปหารบิล
+          {t.goToBill}
         </button>
       </div>
     )
@@ -72,6 +72,8 @@ function HistoryRow({
   open: boolean
   onToggle: () => void
 }) {
+  const t = useT()
+  const nameOf = (bill: Bill) => bill.title || t.untitledBill
   const [asking, setAsking] = useState<'delete' | 'discard' | null>(null)
   const [failed, setFailed] = useState(false)
   const total = billTotal(bill)
@@ -94,7 +96,7 @@ function HistoryRow({
         <span className="min-w-0 flex-1">
           <span className="block font-medium wrap-anywhere">{nameOf(bill)}</span>
           <span className="block text-sm">
-            {formatThaiDate(bill.date)} · {headCount} คน{beingEdited && ' · กำลังแก้อยู่'}
+            {t.history.meta(formatDate(bill.date), headCount, beingEdited)}
           </span>
         </span>
         <span className="money">{formatBaht(total)}</span>
@@ -106,10 +108,11 @@ function HistoryRow({
           {asking === 'delete' ? (
             <div className="rounded-xl border-2 border-gold-text bg-paper p-3" role="alert">
               <p className="wrap-anywhere">
-                ลบบิล “{nameOf(bill)}” <span className="money">{formatBaht(total)}</span>?
+                {t.history.deleteAsk(nameOf(bill))} <span className="money">{formatBaht(total)}</span>?
               </p>
               <p className="text-pretty">
-                <span className="whitespace-nowrap">ยอดค้าง</span>ของคนในบิลจะเปลี่ยน <span className="whitespace-nowrap">ลบแล้วกู้คืนไม่ได้</span>
+                <span className="whitespace-nowrap">{t.history.balancesChange}</span> {t.history.balancesChangeRest}{' '}
+                <span className="whitespace-nowrap">{t.cannotUndo}</span>
               </p>
               <div className="mt-2 flex gap-2">
                 <button
@@ -119,7 +122,7 @@ function HistoryRow({
                     if (!onDelete(bill)) setFailed(true)
                   }}
                 >
-                  ลบบิล
+                  {t.history.deleteBill}
                 </button>
                 {/* The safe choice gets focus. */}
                 <button
@@ -131,16 +134,16 @@ function HistoryRow({
                     focusAfterRender(`delete-${bill.id}`)
                   }}
                 >
-                  ยกเลิก
+                  {t.cancel}
                 </button>
               </div>
             </div>
           ) : asking === 'discard' ? (
             <div className="rounded-xl border-2 border-gold-text bg-paper p-3" role="alert">
-              <p className="wrap-anywhere">ที่แก้ใน “{editing?.title}” ยังไม่ได้บันทึก จะทิ้งไหม?</p>
+              <p className="wrap-anywhere">{t.history.discardAsk(editing?.title ?? '')}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <button type="button" className="btn" onClick={() => onEdit(bill)}>
-                  ทิ้งแล้วแก้บิลนี้
+                  {t.history.discardAndEdit}
                 </button>
                 <button
                   type="button"
@@ -151,7 +154,7 @@ function HistoryRow({
                     focusAfterRender(`edit-${bill.id}`)
                   }}
                 >
-                  ยกเลิก
+                  {t.cancel}
                 </button>
               </div>
             </div>
@@ -164,7 +167,7 @@ function HistoryRow({
                 onClick={() => (needsDiscard(bill.id) ? setAsking('discard') : onEdit(bill))}
               >
                 <Pencil aria-hidden size={18} />
-                {beingEdited ? 'แก้ต่อ' : 'แก้'}
+                {beingEdited ? t.keepEditing : t.edit}
               </button>
               <button
                 id={`delete-${bill.id}`}
@@ -173,14 +176,14 @@ function HistoryRow({
                 onClick={() => setAsking('delete')}
               >
                 <Trash2 aria-hidden size={18} />
-                ลบ
+                {t.delete}
               </button>
             </div>
           )}
           {failed && (
             <p className="attention mt-2" role="alert">
               <TriangleAlert aria-hidden size={16} />
-              <span>ลบไม่ได้ ลองใหม่อีกที</span>
+              <span>{t.deleteFailed}</span>
             </p>
           )}
         </div>

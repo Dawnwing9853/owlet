@@ -26,10 +26,11 @@ import { createRepository, type KeyValueStore, type SaveResult } from './storage
 import { BottomNav, type View } from './ui/BottomNav'
 import { downloadText } from './ui/download'
 import { focusAfterRender } from './ui/focus'
-import { formatThaiDate } from './ui/format'
+import { formatDate } from './ui/format'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { QuarantineBanner } from './ui/QuarantineBanner'
 import { RecoveryScreen } from './ui/RecoveryScreen'
+import { useT } from './i18n'
 
 /** Reading `localStorage` can itself throw, e.g. when site data is blocked. */
 const browserStorage: KeyValueStore = {
@@ -58,15 +59,16 @@ function reset() {
 const today = () => toLocalDate(new Date())
 
 function Ready({ initial }: { initial: Extract<typeof boot, { status: 'ok' }> }) {
+  const t = useT()
   const [data, setData] = useState<AppData>(initial.data)
   const [workspace, setWorkspace] = useState(() => newWorkspace(today(), newId('i')))
   const [view, setView] = useState<View>('balances')
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('history')
   const [notice, setNotice] = useState<string | null>(null)
-  const banner = quarantineNotice(initial.quarantine, formatThaiDate)
+  const banner = quarantineNotice(initial.quarantine, formatDate)
   const form = currentForm(workspace)
   const editing = workspace.edit
-    ? { id: workspace.edit.form.id!, title: workspace.edit.original.title || 'บิลไม่มีชื่อ' }
+    ? { id: workspace.edit.form.id!, title: workspace.edit.original.title || t.untitledBill }
     : null
 
   function keep<T>(result: SaveResult<T>): SaveResult<T> {
@@ -89,7 +91,7 @@ function Ready({ initial }: { initial: Extract<typeof boot, { status: 'ok' }> })
   function onSaved(bill: Bill) {
     const wasEdit = workspace.edit !== null
     setWorkspace(afterSave(workspace, emptyForm(today(), newId('i'))))
-    if (wasEdit) backToHistory(`บันทึกการแก้ ${bill.title || 'บิล'} แล้ว ยอด ${formatBaht(billTotal(bill))}`)
+    if (wasEdit) backToHistory(t.app.savedEdit(bill.title || t.billWord, formatBaht(billTotal(bill))))
     else window.scrollTo({ top: 0 })
   }
 
@@ -170,7 +172,7 @@ function Ready({ initial }: { initial: Extract<typeof boot, { status: 'ok' }> })
               const result = keep(repository.deleteEntry(bill.id))
               if (!result.ok) return false
               setWorkspace(afterDelete(workspace, bill.id))
-              setNotice(`ลบบิล ${bill.title || 'ไม่มีชื่อ'} แล้ว`)
+              setNotice(t.app.deletedBill(bill.title || t.untitled))
               // The row is gone: send focus somewhere that still exists.
               focusAfterRender('tab-history')
               return true

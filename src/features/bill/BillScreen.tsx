@@ -1,6 +1,7 @@
 import { CircleCheck, TriangleAlert, Undo2, X } from 'lucide-react'
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { formatBaht } from '../../domain/money'
+import { useT } from '../../i18n'
 import type { Bill, Person, PersonId } from '../../domain/types'
 import type { AppData } from '../../storage/parse'
 import type { BillInput, SaveFailure, SaveResult } from '../../storage/repository'
@@ -36,21 +37,16 @@ interface Undo {
   restoredId: string
 }
 
-const STEPS = [
-  ['items', '1 รายการ'],
-  ['share', '2 ใครหาร'],
-] as const
-
-const SAVE_FAILURE: Record<SaveFailure['reason'], string> = {
-  'write-failed': 'บันทึกไม่ได้ พื้นที่ในเครื่องอาจเต็ม ที่กรอกไว้ยังอยู่',
-  'store-unavailable': 'เปิดข้อมูลในเครื่องไม่ได้ ที่กรอกไว้ยังอยู่ ลองกดบันทึกอีกที',
-  'unknown-person': 'มีคนในบิลที่ไม่อยู่ในรายชื่อแล้ว เอาคนนั้นออกแล้วลองใหม่',
-  'invalid-bill': 'บิลนี้ยังบันทึกไม่ได้ เช็กข้อมูลอีกรอบ',
-  'invalid-data': 'บิลนี้ยังบันทึกไม่ได้ เช็กข้อมูลอีกรอบ',
+const SAVE_FAILURE_KEY: Record<SaveFailure['reason'], 'write-failed' | 'store-unavailable' | 'unknown-person' | 'invalid'> = {
+  'write-failed': 'write-failed',
+  'store-unavailable': 'store-unavailable',
+  'unknown-person': 'unknown-person',
+  'invalid-bill': 'invalid',
+  'invalid-data': 'invalid',
   // Only the repayment and group changes return these.
-  'invalid-repayment': 'บิลนี้ยังบันทึกไม่ได้ เช็กข้อมูลอีกรอบ',
-  'unknown-group': 'บิลนี้ยังบันทึกไม่ได้ เช็กข้อมูลอีกรอบ',
-  'group-not-settled': 'บิลนี้ยังบันทึกไม่ได้ เช็กข้อมูลอีกรอบ',
+  'invalid-repayment': 'invalid',
+  'unknown-group': 'invalid',
+  'group-not-settled': 'invalid',
 }
 
 interface Props {
@@ -83,6 +79,11 @@ function StatusText({ message }: { message: string }) {
 
 /** Give it a `key` per bill, so steps, ticks and messages don't carry across. */
 export function BillScreen({ data, form, onChange, editing, onSaveBill, onSaved, onAddPerson }: Props) {
+  const t = useT()
+  const steps = [
+    ['items', t.bill.stepItems],
+    ['share', t.bill.stepShare],
+  ] as const
   const [step, setStep] = useState<Step>('items')
   const [selected, setSelected] = useState<string[]>([])
   const [openRow, setOpenRow] = useState<string | null>(null)
@@ -139,7 +140,7 @@ export function BillScreen({ data, form, onChange, editing, onSaveBill, onSaved,
   function shareWith(personIds: PersonId[]) {
     changeWithUndo(
       setSharers(form, ticked, personIds),
-      `เปลี่ยนคนหาร ${ticked.length} รายการแล้ว`,
+      t.bill.shareChanged(ticked.length),
       shareRowId(ticked[0]!),
     )
     endSelection()
@@ -174,7 +175,7 @@ export function BillScreen({ data, form, onChange, editing, onSaveBill, onSaved,
     }
     const result = onSaveBill(toBillInput(form, draft))
     if (!result.ok) {
-      setFailure(SAVE_FAILURE[result.reason])
+      setFailure(t.bill.saveFailure[SAVE_FAILURE_KEY[result.reason]])
       return
     }
     setSaved(result.value)
@@ -190,7 +191,7 @@ export function BillScreen({ data, form, onChange, editing, onSaveBill, onSaved,
 
   function addFriend(name: string): { id: PersonId } | { error: string } {
     const result = onAddPerson(name)
-    return result.ok ? { id: result.value.id } : { error: 'เพิ่มเพื่อนไม่ได้ พื้นที่ในเครื่องอาจเต็ม' }
+    return result.ok ? { id: result.value.id } : { error: t.bill.addFriendFailed }
   }
 
   function endSelection() {
@@ -204,21 +205,21 @@ export function BillScreen({ data, form, onChange, editing, onSaveBill, onSaved,
   return (
     <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:content-start lg:items-start lg:gap-x-10">
       <div className="min-w-0">
-        <h1 className="sr-only">{editing ? 'แก้บิล' : 'หารบิลใหม่'}</h1>
+        <h1 className="sr-only">{editing ? t.bill.headingEdit : t.bill.headingNew}</h1>
 
         {editing && <EditingBanner {...editing} />}
-        <Tabs label="ขั้นตอน" tabs={STEPS} value={step} panelId="step-panel" onChange={setStep} />
+        <Tabs label={t.bill.stepsLabel} tabs={steps} value={step} panelId="step-panel" onChange={setStep} />
 
         {saved && (
           <div className="mb-4 flex items-center gap-2 rounded-xl border border-line bg-paper py-1 pl-3" role="status">
             <CircleCheck aria-hidden size={20} className="flex-none text-primary" />
             <p className="min-w-0 flex-1 wrap-anywhere">
-              บันทึก {saved.title || 'บิล'} แล้ว <span className="money">{formatBaht(savedTotal)}</span>
+              {t.bill.saved(saved.title || t.billWord)} <span className="money">{formatBaht(savedTotal)}</span>
             </p>
             <button
               type="button"
               className="btn btn-quiet btn-icon"
-              aria-label="ปิด"
+              aria-label={t.close}
               onClick={() => {
                 setSaved(null)
                 focusAfterRender(`tab-${step}`)
@@ -281,12 +282,12 @@ export function BillScreen({ data, form, onChange, editing, onSaveBill, onSaved,
               <p className="min-w-0 flex-1 text-balance wrap-anywhere">{undo.message}</p>
               <button type="button" className="btn" onClick={() => takeBack(undo)}>
                 <Undo2 aria-hidden size={18} />
-                เลิกทำ
+                {t.undo}
               </button>
               <button
                 type="button"
                 className="btn btn-quiet btn-icon -mr-2"
-                aria-label="ปิดแถบเลิกทำ"
+                aria-label={t.bill.closeUndo}
                 onClick={() => {
                   setUndo(null)
                   focusAfterRender(`tab-${step}`)
@@ -303,21 +304,21 @@ export function BillScreen({ data, form, onChange, editing, onSaveBill, onSaved,
             <button
               type="button"
               className="btn btn-quiet btn-icon -ml-2"
-              aria-label="ยกเลิกที่เลือกไว้"
+              aria-label={t.bill.cancelSelection}
               onClick={endSelection}
             >
               <X aria-hidden size={18} />
             </button>
-            <span className="mr-auto whitespace-nowrap">เลือก {ticked.length}</span>
+            <span className="mr-auto whitespace-nowrap">{t.bill.selected(ticked.length)}</span>
             <button
               type="button"
               className="btn"
               onClick={() => shareWith(form.peopleIds)}
             >
-              ทุกคน
+              {t.everyone}
             </button>
             <button type="button" className="btn" onClick={() => setAssigning(true)}>
-              เลือกคน…
+              {t.bill.pickPeople}
             </button>
           </div>
         )}
@@ -328,7 +329,7 @@ export function BillScreen({ data, form, onChange, editing, onSaveBill, onSaved,
           {/* No min-w-0: the amount keeps its width, so the button moves down
               instead of covering it. */}
           <p className="flex-auto">
-            <span className="block text-sm leading-5">ยอดสุทธิ</span>
+            <span className="block text-sm leading-5">{t.bill.netTotal}</span>
             <span className="money block text-[1.75rem] leading-9 font-semibold" data-testid="grand-total">
               {formatBaht(breakdown.totals.total)}
             </span>
@@ -341,7 +342,7 @@ export function BillScreen({ data, form, onChange, editing, onSaveBill, onSaved,
             aria-describedby="save-status"
             onClick={save}
           >
-            {editing ? 'บันทึกการแก้' : 'บันทึก'}
+            {editing ? t.bill.saveEdit : t.save}
           </button>
         </div>
         <div id="save-status" className="min-h-6 leading-6" aria-live="polite">
@@ -358,7 +359,7 @@ export function BillScreen({ data, form, onChange, editing, onSaveBill, onSaved,
           ) : (
             <p className="flex items-center gap-1.5">
               <CircleCheck aria-hidden size={16} />
-              พร้อมบันทึก
+              {t.bill.ready}
             </p>
           )}
         </div>
