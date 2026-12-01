@@ -62,7 +62,7 @@ Repay    { kind:'repay', id, date, fromId, toId, amount: Satang, groupId?, note?
 Settings { myPromptPayId?: string, myQrImage?: string /*data URL of my own bank QR*/, lastBackupAt?: number, schemaVersion: number }
 ```
 Groups are optional: an entry with no `groupId` is "ไม่มีกลุ่ม".
-Every `date` is a local calendar date string, `YYYY-MM-DD`. `servicePct` allows up to 2 decimal places; `0` means off.
+Every `date` is a local calendar date string, `YYYY-MM-DD`.  Shown to the user with Thai month names and a Christian Era year (`27 พ.ย. 2026`). `servicePct` allows up to 2 decimal places; `0` means off.
 
 ## Bill calculation (src/domain/split.ts)
 Order, per person:
@@ -292,3 +292,4 @@ Accounts/login, backend, multi-user sync, multiple currencies, receipt OCR, noti
 | 2026-12-01 | ยอดค้าง gets sub-tabs รายคน / รายบิล and one-tap "จ่ายแล้ว" buttons. จ่ายแล้ว on a bill is stored as a Repay with `billId`, so that bill shows as paid; other repayments clear the oldest open amounts first. | Owner request on the P3 brief, and owner choice (link to the bill). |
 | 2026-12-01 | No generated PromptPay QR and no `qrcode` package: I add my own bank QR image, shown with the amount under it. The payee-name check is dropped. | Owner choice on the P3 brief. |
 | 2026-12-01 | Motion rules added (see Motion): three lengths, two curves, only transform and opacity, reduced motion turns movement off. | Owner asked for motion and interaction design in P3 and approved the draft. |
+| 2026-12-01 | Dates are shown with the Christian Era year (ค.ศ.) everywhere, e.g. `27 พ.ย. 2026`. | Owner's Android test: the date field showed ค.ศ. but the receipt showed พ.ศ. Owner chose ค.ศ. for the whole app. |
