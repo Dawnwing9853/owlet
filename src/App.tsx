@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { toLocalDate } from './domain/date'
 import { formatBaht } from './domain/money'
 import type { Bill } from './domain/types'
+import { BalancesScreen } from './features/balances/BalancesScreen'
 import { BillScreen } from './features/bill/BillScreen'
 import { emptyForm } from './features/bill/billForm'
 import {
@@ -58,7 +59,7 @@ const today = () => toLocalDate(new Date())
 function Ready({ initial }: { initial: Extract<typeof boot, { status: 'ok' }> }) {
   const [data, setData] = useState<AppData>(initial.data)
   const [workspace, setWorkspace] = useState(() => newWorkspace(today(), newId('i')))
-  const [view, setView] = useState<View>('bill')
+  const [view, setView] = useState<View>('balances')
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('history')
   const [notice, setNotice] = useState<string | null>(null)
   const banner = quarantineNotice(initial.quarantine, formatThaiDate)
@@ -96,7 +97,22 @@ function Ready({ initial }: { initial: Extract<typeof boot, { status: 'ok' }> })
       <main className="mx-auto flex min-h-[calc(100dvh-var(--nav-h))] w-full max-w-xl flex-col px-4 pt-3 lg:max-w-5xl">
         {banner && <QuarantineBanner notice={banner} onExport={exportRaw} />}
 
-        {/* Both stay mounted, so switching pages keeps what's half typed. */}
+        {/* All stay mounted, so switching pages keeps what's half typed. */}
+        <div hidden={view !== 'balances'}>
+          <BalancesScreen
+            data={data}
+            active={view === 'balances'}
+            onRepay={(personId, amount) => keep(repository.recordRepayment(personId, amount, today()))}
+            onMarkBillPaid={(billId, personId) => keep(repository.markBillPaid(billId, personId, today()))}
+            onSaveLoan={(input) => keep(repository.saveLoan(input))}
+            onDeleteEntries={(ids) => keep(repository.deleteEntries(ids))}
+            onGoToBill={() => show('bill')}
+            onGoToSettings={() => {
+              show('settings')
+              setSettingsTab('payment')
+            }}
+          />
+        </div>
         <div className="flex flex-1 flex-col" hidden={view !== 'bill'}>
           <BillScreen
             key={form.id ?? 'new'}
@@ -129,6 +145,8 @@ function Ready({ initial }: { initial: Extract<typeof boot, { status: 'ok' }> })
             notice={notice}
             onDismissNotice={() => setNotice(null)}
             onRename={(id, name) => keep(repository.renamePerson(id, name))}
+            onSetPromptPay={(id) => keep(repository.setPromptPayId(id))}
+            onSetQr={(url) => keep(repository.setQrImage(url))}
             editing={editing}
             needsDiscard={(billId) => needsDiscard(workspace, billId)}
             onEdit={(bill) => {

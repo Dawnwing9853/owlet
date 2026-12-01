@@ -236,3 +236,7 @@ Centred title and date, then items with who shared each (indented under the item
 - **Don't** put gold text on a light background.
 - **Don't** show state by colour alone.
 - **Don't** draw a mascot or logo before the Phase 6 artwork exists.
+
+## Motion (P3, written by the agent; wording to be confirmed by the owner)
+
+Three lengths and two curves, defined in `src/index.css`: press `--dur-press` 100 ms, arrive `--dur-in` 220 ms, leave `--dur-out` 150 ms; `--ease-out` for arriving, `--ease-in` for leaving. Only `transform` and `opacity` move. Rules and exceptions are in docs/SPEC.md, Motion.

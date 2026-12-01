@@ -117,6 +117,28 @@ function readQuarantine(list: unknown[]): Quarantined[] {
   })
 }
 
+/**
+ * Settings are checked field by field: a bad field is set aside on its own, so
+ * a mistyped PromptPay ID never loses `lastBackupAt`.
+ */
+function parseSettings(settings: Record<string, unknown>, version: number, quarantine: Quarantined[]): Settings {
+  const good: Record<string, unknown> = { schemaVersion: version }
+  const bad: Record<string, unknown> = {}
+  const problems: Problem[] = []
+  for (const [key, schema] of Object.entries(settingsSchema.shape)) {
+    if (key === 'schemaVersion' || settings[key] === undefined) continue
+    const result = schema.safeParse(settings[key])
+    if (result.success) {
+      good[key] = result.data
+    } else {
+      bad[key] = settings[key]
+      problems.push(...problemsOf(result.error))
+    }
+  }
+  if (problems.length > 0) quarantine.push({ collection: 'settings', raw: bad, problems: [...new Set(problems)] })
+  return good as unknown as Settings
+}
+
 /** `stored` is `{ data, quarantine? }`; the version is `data.settings.schemaVersion`. */
 export function parseStore(
   stored: unknown,
@@ -146,10 +168,7 @@ export function parseStore(
 
   const quarantine = readQuarantine(setAside)
 
-  const checkedSettings = settingsSchema.safeParse({ ...settings, schemaVersion: version })
-  if (!checkedSettings.success) {
-    quarantine.push({ collection: 'settings', raw: settings, problems: problemsOf(checkedSettings.error) })
-  }
+  const checkedSettings = parseSettings(settings, version, quarantine)
 
   const goodPeople = parseList<Person>('people', people, personSchema, quarantine)
   // Entries point at me by this id, so recreating the record keeps them linked.
@@ -163,7 +182,7 @@ export function parseStore(
       people: [...goodPeople, ...missingPeople(goodPeople, goodEntries, goodGroups, quarantine)],
       groups: goodGroups,
       entries: goodEntries,
-      settings: checkedSettings.success ? checkedSettings.data : { schemaVersion: version },
+      settings: checkedSettings,
     },
     quarantine,
   }

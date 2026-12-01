@@ -9,6 +9,7 @@ const PROBLEM_TEXT: Record<Problem, string> = {
   shape: 'ข้อมูลไม่ครบหรือผิดรูปแบบ',
   'duplicate-id': 'ซ้ำกับรายการอื่น',
   me: 'ข้อมูลของเราผิด',
+  promptpay: 'เลขพร้อมเพย์ผิด',
 }
 
 const COLLECTION_TEXT: Record<Collection, string> = {

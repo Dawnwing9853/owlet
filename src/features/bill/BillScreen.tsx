@@ -46,6 +46,8 @@ const SAVE_FAILURE: Record<SaveFailure['reason'], string> = {
   'unknown-person': 'มีคนในบิลที่ไม่อยู่ในรายชื่อแล้ว เอาคนนั้นออกแล้วลองใหม่',
   'invalid-bill': 'บิลนี้ยังบันทึกไม่ได้ เช็กข้อมูลอีกรอบ',
   'invalid-data': 'บิลนี้ยังบันทึกไม่ได้ เช็กข้อมูลอีกรอบ',
+  // Only recordRepayment returns this.
+  'invalid-repayment': 'บิลนี้ยังบันทึกไม่ได้ เช็กข้อมูลอีกรอบ',
 }
 
 interface Props {
