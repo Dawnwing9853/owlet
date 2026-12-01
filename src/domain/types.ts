@@ -79,6 +79,8 @@ export interface Repay {
   amount: Satang
   groupId?: string
   note?: string
+  /** Set by "จ่ายแล้ว" on a bill: this money pays that bill first. */
+  billId?: string
 }
 
 export type Entry = Bill | Loan | Repay

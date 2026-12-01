@@ -352,6 +352,51 @@ describe('loans, repayments and my PromptPay', () => {
     expect(repo.recordRepayment('p-1', 100, 'soon')).toEqual({ ok: false, reason: 'invalid-data', problems: ['date'] })
   })
 
+  it('marks one friend paid for one bill, linked to it and in its group', () => {
+    const { repo } = setup(storeWith('p-1', 'p-2'))
+    const saved = repo.saveBill(
+      input({
+        groupId: 'g-trip',
+        items: [{ id: 'i1', name: 'หมู', price: 900, sharedBy: ['me', 'p-1', 'p-2'] }],
+        payers: { me: 900 },
+      }),
+    )
+    if (!saved.ok) throw new Error(saved.reason)
+    const result = repo.markBillPaid(saved.value.id, 'p-2', '2026-11-30')
+    if (!result.ok) throw new Error(result.reason)
+    expect(result.value).toMatchObject({
+      kind: 'repay',
+      fromId: 'p-2',
+      toId: 'me',
+      amount: 300,
+      billId: saved.value.id,
+      groupId: 'g-trip',
+      date: '2026-11-30',
+    })
+    expect(repo.markBillPaid(saved.value.id, 'p-2', '2026-11-30')).toEqual({
+      ok: false,
+      reason: 'invalid-repayment',
+      problem: 'nothing-owed',
+      max: 0,
+    })
+  })
+
+  it('marks paid what I owed a friend for a bill they paid, with no group', () => {
+    const { repo } = setup()
+    const saved = repo.saveBill(input({ payers: { 'p-1': 10050 } }))
+    if (!saved.ok) throw new Error(saved.reason)
+    const result = repo.markBillPaid(saved.value.id, 'p-1', '2026-11-30')
+    expect(result.ok && result.value).toMatchObject({ fromId: 'me', toId: 'p-1', amount: 5025 })
+    expect(result.ok && 'groupId' in result.value).toBe(false)
+  })
+
+  it('refuses to mark a bill paid with a bad date', () => {
+    const { repo } = setup()
+    const saved = repo.saveBill(input())
+    if (!saved.ok) throw new Error(saved.reason)
+    expect(repo.markBillPaid(saved.value.id, 'p-1', 'today')).toEqual({ ok: false, reason: 'invalid-data', problems: ['date'] })
+  })
+
   it('stores my PromptPay ID as digits, keeps other settings, and removes it', () => {
     const { repo } = setup(
       JSON.stringify({ data: { people: [], groups: [], entries: [], settings: { schemaVersion: 1, lastBackupAt: 9 } } }),

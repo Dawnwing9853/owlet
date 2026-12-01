@@ -72,6 +72,8 @@ const repay = z.object({
   amount,
   groupId: id.optional(),
   note: z.string().optional(),
+  // Only decides which bill shows as paid; the money counts either way.
+  billId: id.optional().catch(undefined),
 })
 
 export const entrySchema = z.discriminatedUnion('kind', [bill, loan, repay]) satisfies z.ZodType<Entry>

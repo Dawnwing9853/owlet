@@ -23,7 +23,7 @@ Do NOT also install Anthropic's `frontend-design` plugin: it overlaps with Impec
 - React + Vite + TypeScript (strict), Tailwind CSS
 - Vitest for unit tests + `fast-check` for property-based tests on money logic
 - `zod` for validating stored/imported data
-- `qrcode` (npm) to render QR, `html-to-image` to export the receipt as PNG
+- `html-to-image` to export the receipt as PNG. No QR library: the QR shown is an image of my own bank QR that I add (P3 decision)
 - `vite-plugin-pwa` for manifest + offline
 - Fonts, self-hosted so they work offline: **Mitr** (rounded, loopless Thai) via `@fontsource/mitr`, plus **Noto Sans Thai** via `@fontsource/noto-sans-thai` for money amounts
 - Deploy: GitHub Pages via GitHub Actions
@@ -57,8 +57,9 @@ Bill     { kind:'bill', id, title, date, groupId?: string,
            // snapshot computed at save time — ledger uses this (with payers), so history never changes if the algorithm changes:
            owed: Record<personId, Satang> }
 Loan     { kind:'loan', id, date, lenderId, borrowerId, amount: Satang, groupId?, note? }
-Repay    { kind:'repay', id, date, fromId, toId, amount: Satang, groupId?, note? }
-Settings { myPromptPayId?: string, lastBackupAt?: number, schemaVersion: number }
+Repay    { kind:'repay', id, date, fromId, toId, amount: Satang, groupId?, note?,
+           billId? /*set by จ่ายแล้ว on a bill: pays that bill first*/ }
+Settings { myPromptPayId?: string, myQrImage?: string /*data URL of my own bank QR*/, lastBackupAt?: number, schemaVersion: number }
 ```
 Groups are optional: an entry with no `groupId` is "ไม่มีกลุ่ม".
 Every `date` is a local calendar date string, `YYYY-MM-DD`. `servicePct` allows up to 2 decimal places; `0` means off.
@@ -90,9 +91,14 @@ Order, per person:
 - Unit tests: CRC of "123456789" = `29B1`; payload structure for phone and 13-digit ID; reject invalid IDs.
 - Valid IDs: phone is 10 digits starting with 0; national ID is 13 digits **with a correct Thai check digit**; e-wallet is 15 digits. Spaces and hyphens are ignored. Without an amount the payload uses `010211`.
 - Solo app → QR is always MY PromptPay (set in ตั้งค่า), amount = what that friend owes me.
+- P3 decision: the app does not draw QR codes. I add an image of my own QR from my bank app in ตั้งค่า, and "แสดง QR" shows that image with the friend's name and the amount in large digits under it (a bank-app QR has no amount in it). `buildPromptPayPayload` stays in `src/domain`, tested, but unused for now.
 
 ## Screens (Thai UI, bottom nav)
 1. **ยอดค้าง** (home): two big numbers "คนอื่นติดเรา ฿…" / "เราติดคนอื่น ฿…" (debt rust). List per person (all groups combined). Tap a person → detail: entries, breakdown by group, actions: บันทึกคืนเงิน (partial allowed), แสดง QR, คัดลอกข้อความทวง. Button "+ บันทึกยืมเงิน".
+   - Two sub-tabs: **รายคน** (the list above) and **รายบิล**: each bill, newest first, with each friend who still owes for it and how much; fully paid bills fold to the bottom.
+   - A **จ่ายแล้ว** button records a full repayment in one tap: on each person row (filed like บันทึกคืนเงิน) and on each friend in a bill on รายบิล (linked to that bill with `billId`, in the bill's group). An "เลิกทำ" bar undoes it.
+   - What is open per bill (`openEntries`): a repayment linked to a bill pays that bill first; everything else clears the oldest open amounts first. Simplification is not applied there.
+   - The reminder text lists the open entries with what is still open on each.
 2. **หารบิล**: title, optional group, participants (chips; add new friend inline), items (name, price, who shares — chips + "ทุกคน"), quick chips (อาหาร, เครื่องดื่ม, เบียร์, เหล้า, มิกเซอร์, น้ำแข็ง, ของหวาน), toggles: Service charge %, VAT 7%, ส่วนลด ฿. Payers section. Live **receipt preview** with per-person totals and per-item breakdown. Save → goes into ledger. Edit/delete from history.
    - Two steps on one screen, switchable at any time: **รายการ** (title, date, people, item lines, หารเท่าทั้งบิล, service, VAT, discount) and **ใครหาร** (who shares each item, payers, receipt).
    - A bar pinned at the bottom always shows the grand total, what still blocks saving, and save. Pressing save while blocked goes to the problem.
@@ -109,7 +115,7 @@ Order, per person:
    - No note field and no group picker (until P4).
 3. **กลุ่ม**: list, create, detail (members, entries, balances inside the group, simplify toggle, archive).
 4. **สรุปเดือน**: month picker; numbers + simple CSS/SVG bars: ส่วนที่เรากินจริง (my owed), เงินที่ควักออกไป (my `payers` amounts in bills + money lent), ให้ยืม / ได้คืน, breakdown by group.
-5. **ตั้งค่า**: friends (rename, archive — can't archive with non-zero balance), friend rename is built in P2 (archive comes later), my PromptPay ID (after entering it, ask me to scan my own QR and check the payee name my bank app shows; P3), backup, history list.
+5. **ตั้งค่า**: friends (rename, archive — can't archive with non-zero balance), friend rename is built in P2 (archive comes later), my PromptPay ID (optional, used in the reminder text) and my QR image (P3; the payee-name check step was dropped with the generated QR), backup, history list.
    - Two sub-tabs: **ประวัติ** (shown first) and **เพื่อน**. A bottom nav has หารบิล and ตั้งค่า; switching keeps a half-typed bill. On touch screens the nav hides while typing in a field.
    - ประวัติ: saved bills, newest date first, with title, date, head count and total. A row opens the receipt **as saved** (from the `owed` snapshot), with แก้ and ลบ above it. Delete asks first, naming the bill and total.
    - แก้ opens the bill on หารบิล with "กำลังแก้ …" and เลิกแก้. A half-typed new bill is set aside and comes back after saving or cancelling (kept only while the app is open); both return to ประวัติ. Unsaved changes to an edit are only dropped after asking. Deleting the bill being edited ends the edit.
@@ -275,3 +281,5 @@ Accounts/login, backend, multi-user sync, multiple currencies, receipt OCR, noti
 | 2026-12-01 | Loans get `l-` ids and repayments `r-` ids. Settings are checked field by field: a bad field is set aside on its own (new problem code `promptpay`, "เลขพร้อมเพย์ผิด"), the rest still loads. | P3 notes from the Phase 2 review. |
 | 2026-12-01 | A repayment can be more than is owed; the extra turns the debt around and is filed with no group. | Owner choice at the start of P3. |
 | 2026-12-01 | A repayment from a person's page only clears groups where they owe in that direction, oldest first; other groups are untouched. | Owner choice at the start of P3: ได้คืน in สรุปเดือน stays equal to money really received. |
+| 2026-12-01 | ยอดค้าง gets sub-tabs รายคน / รายบิล and one-tap "จ่ายแล้ว" buttons. จ่ายแล้ว on a bill is stored as a Repay with `billId`, so that bill shows as paid; other repayments clear the oldest open amounts first. | Owner request on the P3 brief, and owner choice (link to the bill). |
+| 2026-12-01 | No generated PromptPay QR and no `qrcode` package: I add my own bank QR image, shown with the amount under it. The payee-name check is dropped. | Owner choice on the P3 brief. |

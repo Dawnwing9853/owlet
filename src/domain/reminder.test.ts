@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { myBalances } from './ledger'
-import { reminderLines, reminderText } from './reminder'
+import { openEntries, reminderText } from './reminder'
 import { entries as anyEntries, PEOPLE } from './testing/arbitraries'
 import type { Bill, Entry, Group, Loan, Repay } from './types'
 
@@ -28,26 +28,26 @@ const loan = (id: string, date: string, lenderId: string, borrowerId: string, am
   ...(note === undefined ? {} : { note }),
 })
 
-const repay = (id: string, date: string, fromId: string, toId: string, amount: number): Repay => ({
+const repay = (id: string, date: string, fromId: string, toId: string, amount: number, billId?: string): Repay => ({
   kind: 'repay',
   id,
   date,
   fromId,
   toId,
   amount,
+  ...(billId === undefined ? {} : { billId }),
 })
 
-const lines = (entries: Entry[], net: number) =>
-  reminderLines(entries, 'me', 'p1', net).map(({ entry, change }) => [entry.id, change])
+const lines = (entries: Entry[]) => openEntries(entries, 'me', 'p1').map(({ entry, open }) => [entry.id, open])
 
-describe('reminderLines', () => {
+describe('openEntries', () => {
   it('lists what they owe me, oldest first, skipping entries without them', () => {
     const entries = [
       loan('l2', '2026-11-29', 'me', 'p1', 6000, 'ค่าแท็กซี่'),
       bill('b1', '2026-11-28', 'หมูกระทะ', { me: 36000 }, { me: 18000, p1: 18000 }),
       loan('other', '2026-11-28', 'me', 'p2', 500),
     ]
-    expect(lines(entries, 24000)).toEqual([
+    expect(lines(entries)).toEqual([
       ['b1', 18000],
       ['l2', 6000],
     ])
@@ -55,32 +55,61 @@ describe('reminderLines', () => {
 
   it('keeps entries in stored order on the same day', () => {
     const entries = [loan('a', '2026-11-01', 'me', 'p1', 100), loan('b', '2026-11-01', 'me', 'p1', 200)]
-    expect(lines(entries, 300)).toEqual([
+    expect(lines(entries)).toEqual([
       ['a', 100],
       ['b', 200],
     ])
   })
 
-  it('shows partial repayments as negative lines', () => {
-    const entries = [loan('l', '2026-11-01', 'me', 'p1', 1000), repay('r', '2026-11-02', 'p1', 'me', 400)]
-    expect(lines(entries, 600)).toEqual([
-      ['l', 1000],
-      ['r', -400],
-    ])
+  it('takes a repayment off the oldest open entries first', () => {
+    const entries = [
+      loan('l1', '2026-11-01', 'me', 'p1', 1000),
+      loan('l2', '2026-11-02', 'me', 'p1', 500),
+      repay('r', '2026-11-03', 'p1', 'me', 1200),
+    ]
+    expect(lines(entries)).toEqual([['l2', 300]])
   })
 
-  it('starts again after the debt was last at zero', () => {
+  it('lets a repayment linked to a bill pay that bill, even when an older one is open', () => {
+    const entries = [
+      loan('l1', '2026-11-01', 'me', 'p1', 1000),
+      bill('b2', '2026-11-02', 'ชาบู', { me: 1000 }, { me: 500, p1: 500 }),
+      repay('r', '2026-11-03', 'p1', 'me', 500, 'b2'),
+    ]
+    expect(lines(entries)).toEqual([['l1', 1000]])
+  })
+
+  it('carries what a linked repayment paid beyond its bill over to the oldest open entries', () => {
+    const entries = [
+      loan('l1', '2026-11-01', 'me', 'p1', 1000),
+      bill('b2', '2026-11-02', 'ชาบู', { me: 1000 }, { me: 500, p1: 500 }),
+      repay('r', '2026-11-03', 'p1', 'me', 800, 'b2'),
+    ]
+    expect(lines(entries)).toEqual([['l1', 700]])
+  })
+
+  it('treats a repayment linked to a deleted bill like any other', () => {
+    const entries = [loan('l1', '2026-11-01', 'me', 'p1', 1000), repay('r', '2026-11-03', 'p1', 'me', 400, 'gone')]
+    expect(lines(entries)).toEqual([['l1', 600]])
+  })
+
+  it('keeps an overpayment as what I owe them', () => {
+    const entries = [loan('l1', '2026-11-01', 'me', 'p1', 1000), repay('r', '2026-11-03', 'p1', 'me', 1500)]
+    expect(lines(entries)).toEqual([['r', -500]])
+  })
+
+  it('leaves out entries that were fully cleared', () => {
     const entries = [
       loan('old', '2026-10-01', 'me', 'p1', 1000),
       repay('paid', '2026-10-05', 'p1', 'me', 1000),
       loan('new', '2026-11-01', 'me', 'p1', 300),
     ]
-    expect(lines(entries, 300)).toEqual([['new', 300]])
+    expect(lines(entries)).toEqual([['new', 300]])
   })
 
-  it('counts only the part after zero when an entry turned the debt around', () => {
+  it('lets money going the other way clear older debts', () => {
     const entries = [loan('mine', '2026-10-01', 'p1', 'me', 200), loan('theirs', '2026-11-01', 'me', 'p1', 500)]
-    expect(lines(entries, 300)).toEqual([['theirs', 300]])
+    expect(lines(entries)).toEqual([['theirs', 300]])
   })
 
   it('counts a bill where they paid for me as lowering what they owe', () => {
@@ -88,25 +117,38 @@ describe('reminderLines', () => {
       loan('l', '2026-11-01', 'me', 'p1', 1000),
       bill('b', '2026-11-02', 'กาแฟ', { p1: 200 }, { me: 100, p1: 100 }),
     ]
-    expect(lines(entries, 900)).toEqual([
-      ['l', 1000],
-      ['b', -100],
-    ])
+    expect(lines(entries)).toEqual([['l', 900]])
   })
 
-  it('gives nothing when the lines would not add up to the amount shown', () => {
-    expect(lines([loan('l', '2026-11-01', 'me', 'p1', 1000)], 700)).toEqual([])
-  })
-
-  it('property: without simplified groups the lines always add up to what they owe', () => {
+  it('property: without simplified groups the open amounts add up to the debt, all one way', () => {
     const groups: Group[] = []
     fc.assert(
       fc.property(anyEntries, fc.constantFrom(...PEOPLE.slice(1)), (entries, personId) => {
         const plain = entries.map((e) => ({ ...e, groupId: undefined }))
         const net = myBalances(plain, groups, 'me').people.find((p) => p.personId === personId)?.net ?? 0
-        const result = reminderLines(plain, 'me', personId, net)
-        expect(result.reduce((sum, l) => sum + l.change, 0)).toBe(net)
-        expect(result.every((l) => l.change !== 0)).toBe(true)
+        const result = openEntries(plain, 'me', personId)
+        expect(result.reduce((sum, l) => sum + l.open, 0)).toBe(net)
+        expect(result.every((l) => Math.sign(l.open) === Math.sign(net))).toBe(true)
+      }),
+    )
+  })
+})
+
+describe('openEntries with bill links', () => {
+  it('property: linking repayments to bills never changes the total that is open', () => {
+    fc.assert(
+      fc.property(anyEntries, fc.constantFrom(...PEOPLE.slice(1)), fc.array(fc.nat(20)), (entries, personId, picks) => {
+        const plain = entries.map((e) => ({ ...e, groupId: undefined }))
+        const billIds = plain.filter((e) => e.kind === 'bill').map((e) => e.id)
+        const linked = plain.map((e, i) =>
+          e.kind === 'repay' && billIds.length > 0 && picks[i] !== undefined
+            ? { ...e, billId: billIds[picks[i]! % billIds.length]! }
+            : e,
+        )
+        const net = myBalances(plain, [], 'me').people.find((p) => p.personId === personId)?.net ?? 0
+        const sum = (list: Entry[]) => openEntries(list, 'me', personId).reduce((s, l) => s + l.open, 0)
+        expect(sum(linked)).toBe(net)
+        expect(sum(plain)).toBe(net)
       }),
     )
   })
@@ -124,16 +166,15 @@ describe('reminderText', () => {
     const text = reminderText({
       name: 'ต้น',
       amount: 23000,
-      lines: reminderLines(entries, 'me', 'p1', 23000),
+      lines: openEntries(entries, 'me', 'p1'),
       promptPayId: '0812345678',
       formatDate,
     })
     expect(text).toBe(
       [
         'ต้น ค้างเรา ฿230.00 นะ',
-        '- หมูกระทะ [2026-11-28] ฿180.00',
+        '- หมูกระทะ [2026-11-28] ฿170.00',
         '- ยืม ค่าแท็กซี่ [2026-11-29] ฿60.00',
-        '- คืนแล้ว [2026-11-30] -฿10.00',
         'โอนพร้อมเพย์ 0812345678 ได้เลย',
       ].join('\n'),
     )
@@ -145,12 +186,29 @@ describe('reminderText', () => {
       loan('l', '2026-11-02', 'me', 'p1', 50, '   '),
       loan('m', '2026-11-03', 'me', 'p1', 50),
     ]
-    const text = reminderText({ name: 'ต้น', amount: 200, lines: reminderLines(entries, 'me', 'p1', 200), formatDate })
+    const text = reminderText({ name: 'ต้น', amount: 200, lines: openEntries(entries, 'me', 'p1'), formatDate })
     expect(text).toBe(
       ['ต้น ค้างเรา ฿2.00 นะ', '- บิล [2026-11-01] ฿1.00', '- ยืมเงิน [2026-11-02] ฿0.50', '- ยืมเงิน [2026-11-03] ฿0.50'].join(
         '\n',
       ),
     )
+  })
+
+  it('names a repayment line, if one is given', () => {
+    const l = loan('l', '2026-11-01', 'me', 'p1', 1500)
+    const r = repay('r', '2026-11-02', 'p1', 'me', 500)
+    const lines = [
+      { entry: l, open: 1500 },
+      { entry: r, open: -500 },
+    ]
+    expect(reminderText({ name: 'ต้น', amount: 1000, lines, formatDate })).toBe(
+      'ต้น ค้างเรา ฿10.00 นะ\n- ยืมเงิน [2026-11-01] ฿15.00\n- คืนแล้ว [2026-11-02] -฿5.00',
+    )
+  })
+
+  it('leaves the lines out when they do not add up to the amount shown', () => {
+    const lines = openEntries([loan('l', '2026-11-01', 'me', 'p1', 1000)], 'me', 'p1')
+    expect(reminderText({ name: 'ต้น', amount: 700, lines, formatDate })).toBe('ต้น ค้างเรา ฿7.00 นะ')
   })
 
   it('refuses when they owe me nothing', () => {

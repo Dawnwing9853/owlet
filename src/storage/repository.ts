@@ -2,6 +2,7 @@
 import { pickColorSlot } from '../domain/colors'
 import { entryPersonIds } from '../domain/ledger'
 import { parsePromptPayId } from '../domain/promptpay'
+import { openEntries } from '../domain/reminder'
 import { planRepayment } from '../domain/repay'
 import { finalizeBill, type BillIssue } from '../domain/split'
 import type { Bill, Loan, Person, PersonId, Repay, Satang, Settings } from '../domain/types'
@@ -147,6 +148,34 @@ export function createRepository(store: KeyValueStore, random: () => number = Ma
           repays.push(checked.data as Repay)
         }
         return { data: { ...data, entries: [...data.entries, ...repays] }, value: repays }
+      })
+    },
+
+    /**
+     * "จ่ายแล้ว" on one bill: records what is still open between me and this
+     * person for that bill, linked to it, in the bill's group.
+     */
+    markBillPaid(billId: string, personId: PersonId, date: string): SaveResult<Repay> {
+      return update<Repay>((data) => {
+        const open = openEntries(data.entries, ME_ID, personId).find(
+          (o) => o.entry.kind === 'bill' && o.entry.id === billId,
+        )
+        if (!open) return { ok: false, reason: 'invalid-repayment', problem: 'nothing-owed', max: 0 }
+        const [fromId, toId] = open.open > 0 ? [personId, ME_ID] : [ME_ID, personId]
+        const { groupId } = open.entry
+        const checked = entrySchema.safeParse({
+          kind: 'repay',
+          id: newId('r'),
+          date,
+          fromId,
+          toId,
+          amount: Math.abs(open.open),
+          billId,
+          ...(groupId === undefined ? {} : { groupId }),
+        })
+        if (!checked.success) return { ok: false, reason: 'invalid-data', problems: problemsOf(checked.error) }
+        const repay = checked.data as Repay
+        return { data: { ...data, entries: [...data.entries, repay] }, value: repay }
       })
     },
 
