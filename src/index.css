@@ -23,6 +23,14 @@
   color-scheme: light;
   --nav-h: calc(3.5rem + env(safe-area-inset-bottom));
 
+  /* Motion: three lengths, two curves. A press answers at once, arriving is
+     slower than leaving, and nothing blocks a tap. See docs/SPEC.md, Motion. */
+  --dur-press: 100ms;
+  --dur-in: 220ms;
+  --dur-out: 150ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
   /*
    * Person colours: 30 slots. 0-14 are soft chips, 15-29 solid ones.
    * Slots 18-29 are solid versions of the hues in 3-14. Slots 15-17 are navy,
@@ -162,10 +170,16 @@
     border-color: var(--color-primary);
   }
 
+  .btn,
+  .chip-toggle,
+  .press {
+    transition: transform var(--dur-press) var(--ease-out);
+  }
+
   .btn:active,
   .chip-toggle:active,
   .press:active {
-    transform: scale(0.96);
+    transform: scale(0.97);
   }
 
   .btn-primary {
@@ -373,4 +387,86 @@ dialog.sheet {
 
 dialog.sheet::backdrop {
   background: rgb(43 29 20 / 55%);
+}
+
+/* Arriving: the new thing comes from where it belongs. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes from-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes to-right {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+.page-in {
+  animation: from-right var(--dur-in) var(--ease-out);
+}
+
+.page-out {
+  animation: to-right var(--dur-out) var(--ease-in) forwards;
+}
+
+/* A changed amount fades to its new value instead of jumping. */
+.fade-in {
+  animation: fade-in var(--dur-in) var(--ease-out);
+}
+
+.settle {
+  animation: settle var(--dur-in) var(--ease-out);
+}
+
+.bar-in {
+  animation: rise var(--dur-in) var(--ease-out);
+}
+
+dialog.sheet[open] {
+  animation: rise var(--dur-in) var(--ease-out);
+}
+
+dialog.sheet[open]::backdrop {
+  animation: fade-in var(--dur-in) var(--ease-out);
+}
+
+/* No travel, no fades: states change at once. Presses still answer. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .btn:active,
+  .chip-toggle:active,
+  .press:active {
+    transform: none;
+    opacity: 0.8;
+  }
 }

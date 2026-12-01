@@ -201,8 +201,13 @@ export function createRepository(store: KeyValueStore, random: () => number = Ma
     },
 
     deleteEntry(id: string): SaveResult<null> {
+      return this.deleteEntries([id])
+    },
+
+    /** Several at once, e.g. to undo one repayment that was filed in parts. */
+    deleteEntries(ids: readonly string[]): SaveResult<null> {
       return update((data) => ({
-        data: { ...data, entries: data.entries.filter((e) => e.id !== id) },
+        data: { ...data, entries: data.entries.filter((e) => !ids.includes(e.id)) },
         value: null,
       }))
     },

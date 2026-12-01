@@ -397,6 +397,18 @@ describe('loans, repayments and my PromptPay', () => {
     expect(repo.markBillPaid(saved.value.id, 'p-1', 'today')).toEqual({ ok: false, reason: 'invalid-data', problems: ['date'] })
   })
 
+  it('deletes several entries in one write', () => {
+    const { repo, state } = setup()
+    const a = repo.saveLoan(lent())
+    const b = repo.saveLoan(lent({ amount: 100 }))
+    const c = repo.saveLoan(lent({ amount: 200 }))
+    if (!a.ok || !b.ok || !c.ok) throw new Error('save')
+    const writes = state.writes
+    expect(repo.deleteEntries([a.value.id, c.value.id])).toMatchObject({ ok: true })
+    expect(state.writes).toBe(writes + 1)
+    expect(loaded(repo).data.entries.map((e) => e.id)).toEqual([b.value.id])
+  })
+
   it('stores my PromptPay ID as digits, keeps other settings, and removes it', () => {
     const { repo } = setup(
       JSON.stringify({ data: { people: [], groups: [], entries: [], settings: { schemaVersion: 1, lastBackupAt: 9 } } }),

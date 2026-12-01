@@ -1,0 +1,100 @@
+import { TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
+import { formatBaht, parseBaht } from '../../domain/money'
+import type { Person, Satang } from '../../domain/types'
+import { MoneyInput } from '../../ui/MoneyInput'
+import { Sheet } from '../../ui/Sheet'
+import { closeSheet } from '../../ui/closeSheet'
+
+interface Props {
+  person: Person
+  /** Positive: they owe me. Negative: I owe them. */
+  net: Satang
+  /** Saves it. Returns false when it could not be saved. */
+  onRecord: (amount: Satang) => boolean
+  onClose: () => void
+}
+
+/** บันทึกคืนเงิน: partly or in full, or more than is owed. */
+export function RepaySheet({ person, net, onRecord, onClose }: Props) {
+  const [text, setText] = useState('')
+  const [showError, setShowError] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const owed = Math.abs(net)
+  const theyPay = net > 0
+  const amount = parseBaht(text)
+  const invalid = text.trim() === '' || amount === null || amount === 0
+  const extra = amount !== null && amount > owed ? amount - owed : 0
+
+  function save() {
+    if (invalid) {
+      setShowError(true)
+      document.getElementById('repay-amount')?.focus()
+      return
+    }
+    if (onRecord(amount)) document.getElementById('repay-amount')?.closest('dialog')?.close()
+    else setFailed(true)
+  }
+
+  return (
+    <Sheet
+      title={theyPay ? `${person.name} คืนเงินเรา` : `เราคืนเงิน ${person.name}`}
+      titleId="repay-title"
+      onClose={onClose}
+    >
+      <p className="mt-1">
+        {theyPay ? 'ติดเรา' : 'เราติด'} <span className="money">{formatBaht(owed)}</span>
+      </p>
+
+      <div className="mt-3 space-y-2">
+        <label htmlFor="repay-amount" className="block">
+          คืนเท่าไหร่
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <MoneyInput
+            id="repay-amount"
+            className="min-w-0 flex-1"
+            value={text}
+            onChange={(value) => {
+              setText(value)
+              setFailed(false)
+            }}
+            error={invalid ? 'ใส่ตัวเลข เช่น 500 หรือ 0.50' : null}
+            showError={showError}
+            placeholder="0.00"
+            autoFocus
+            enterKeyHint="done"
+          />
+          <button type="button" className="btn btn-suggestion" onClick={() => setText((owed / 100).toFixed(2))}>
+            เต็มจำนวน
+          </button>
+        </div>
+        {extra > 0 && (
+          <p className="attention text-sm" role="status">
+            <TriangleAlert aria-hidden size={16} />
+            <span>
+              เกินที่ติด <span className="money">{formatBaht(extra)}</span>{' '}
+              {theyPay ? `จะกลายเป็นเราติด ${person.name}` : `จะกลายเป็น ${person.name} ติดเรา`}{' '}
+              <span className="money">{formatBaht(extra)}</span>
+            </span>
+          </p>
+        )}
+        {failed && (
+          <p className="attention text-sm" role="alert">
+            <TriangleAlert aria-hidden size={16} />
+            <span>บันทึกไม่ได้ พื้นที่ในเครื่องอาจเต็ม ลองใหม่อีกที</span>
+          </p>
+        )}
+      </div>
+
+      <div className="mt-4 flex gap-2">
+        <button type="button" className="btn btn-primary flex-1" onClick={save}>
+          บันทึก
+        </button>
+        <button type="button" className="btn btn-quiet" onClick={closeSheet}>
+          ยกเลิก
+        </button>
+      </div>
+    </Sheet>
+  )
+}
