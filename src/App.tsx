@@ -144,6 +144,9 @@ function Ready({ initial }: { initial: Extract<typeof boot, { status: 'ok' }> })
             onSimplify={(id, simplify) => keep(repository.setGroupSimplify(id, simplify))}
             onArchive={(id, archived) => keep(repository.setGroupArchived(id, archived))}
             onAddPerson={(name) => keep(repository.addPerson(name))}
+            onRename={(id, name) => keep(repository.renamePerson(id, name))}
+            onDelete={(id) => keep(repository.deleteGroup(id))}
+            onGoToBill={() => show('bill')}
           />
         </div>
         <div hidden={view !== 'settings'}>
@@ -156,9 +159,7 @@ function Ready({ initial }: { initial: Extract<typeof boot, { status: 'ok' }> })
             }}
             notice={notice}
             onDismissNotice={() => setNotice(null)}
-            onRename={(id, name) => keep(repository.renamePerson(id, name))}
             onSetPromptPay={(id) => keep(repository.setPromptPayId(id))}
-            onSetQr={(url) => keep(repository.setQrImage(url))}
             editing={editing}
             needsDiscard={(billId) => needsDiscard(workspace, billId)}
             onEdit={(bill) => {

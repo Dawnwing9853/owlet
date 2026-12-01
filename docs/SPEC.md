@@ -23,7 +23,7 @@ Do NOT also install Anthropic's `frontend-design` plugin: it overlaps with Impec
 - React + Vite + TypeScript (strict), Tailwind CSS
 - Vitest for unit tests + `fast-check` for property-based tests on money logic
 - `zod` for validating stored/imported data
-- `html-to-image` to export the receipt as PNG. No QR library: the QR shown is an image of my own bank QR that I add (P3 decision)
+- `html-to-image` to export the receipt as PNG. `qrcode` draws the PromptPay QR on the device (no web service); `jsqr` is a dev dependency that decodes it in tests
 - `vite-plugin-pwa` for manifest + offline
 - Fonts, self-hosted so they work offline: **Mitr** (rounded, loopless Thai) via `@fontsource/mitr`, plus **Noto Sans Thai** via `@fontsource/noto-sans-thai` for money amounts
 - Deploy: GitHub Pages via GitHub Actions
@@ -59,7 +59,7 @@ Bill     { kind:'bill', id, title, date, groupId?: string,
 Loan     { kind:'loan', id, date, lenderId, borrowerId, amount: Satang, groupId?, note? }
 Repay    { kind:'repay', id, date, fromId, toId, amount: Satang, groupId?, note?,
            billId? /*set by จ่ายแล้ว on a bill: pays that bill first*/ }
-Settings { myPromptPayId?: string, myQrImage?: string /*data URL of my own bank QR*/, lastBackupAt?: number, schemaVersion: number }
+Settings { myPromptPayId?: string, lastBackupAt?: number, schemaVersion: number }
 ```
 Groups are optional: an entry with no `groupId` is "ไม่มีกลุ่ม".
 Every `date` is a local calendar date string, `YYYY-MM-DD`.  Shown to the user with Thai month names and a Christian Era year (`27 พ.ย. 2026`). `servicePct` allows up to 2 decimal places; `0` means off.
@@ -91,16 +91,16 @@ Order, per person:
 - Unit tests: CRC of "123456789" = `29B1`; payload structure for phone and 13-digit ID; reject invalid IDs.
 - Valid IDs: phone is 10 digits starting with 0; national ID is 13 digits **with a correct Thai check digit**; e-wallet is 15 digits. Spaces and hyphens are ignored. Without an amount the payload uses `010211`.
 - Solo app → QR is always MY PromptPay (set in ตั้งค่า), amount = what that friend owes me.
-- P3 decision: the app does not draw QR codes. I add an image of my own QR from my bank app in ตั้งค่า, and "แสดง QR" shows that image with the friend's name and the amount in large digits under it (a bank-app QR has no amount in it). `buildPromptPayPayload` stays in `src/domain`, tested, but unused for now.
+- Android-round decision: the QR is generated on the device from my PromptPay ID and the amount (`buildPromptPayPayload` → `qrcode`, error correction M, drawn as SVG, black on white with a 4-module quiet zone). No external API. There is no "แสดง QR" button and no QR image upload any more (an old stored `myQrImage` is dropped when loading). The QR sits where the money is asked for: top right of a person's page (amount = what they owe me in total) and under each friend who owes me on a saved bill's receipt (amount = their share of that bill alone). Unit tests decode the SVG with `jsqr`; a real bank-app scan is still checked by hand.
 
 ## Screens (Thai UI, bottom nav)
-1. **ยอดค้าง** (home): two big numbers "คนอื่นติดเรา ฿…" / "เราติดคนอื่น ฿…" (both in debt rust; the words say which way). List per person (all groups combined). Tap a person → detail: entries, breakdown by group, actions: บันทึกคืนเงิน (partial allowed), แสดง QR, คัดลอกข้อความทวง. Button "+ บันทึกยืมเงิน".
+1. **ยอดค้าง** (home): two big numbers "คนอื่นติดเรา ฿…" / "เราติดคนอื่น ฿…" (both in debt rust; the words say which way). List per person (all groups combined). Tap a person → detail: entries, breakdown by group, actions: บันทึกคืนเงิน (partial allowed), คัดลอกข้อความทวง. When they owe me and my PromptPay ID is set, the QR for that amount sits at the top right; without an ID there is a hint with a link to ตั้งค่า. Button "+ บันทึกยืมเงิน".
    - Two sub-tabs: **รายคน** (the list above) and **รายบิล**: each bill, newest first, with each friend who still owes for it and how much; bills with nothing open fold to the bottom under "เคลียร์แล้ว".
    - A friend whose part of a bill is cleared only because money going the other way cancelled it reads **หักกันแล้ว**, not จ่ายแล้ว (`BillPersonStatus.netted`); when a repayment contributed it reads จ่ายแล้ว.
    - A **จ่ายแล้ว** button records a full repayment in one tap: on each person row (filed like บันทึกคืนเงิน) and on each friend in a bill on รายบิล (linked to that bill with `billId`, in the bill's group). An "เลิกทำ" bar undoes it.
    - What is open per bill (`openEntries`): a repayment linked to a bill pays that bill first; everything else clears the oldest open amounts first. Simplification is not applied there.
    - The reminder text lists the open entries with what is still open on each.
-2. **หารบิล**: title, optional group, participants (chips; add new friend inline), items (name, price, who shares — chips + "ทุกคน"), quick chips (อาหาร, เครื่องดื่ม, เบียร์, เหล้า, มิกเซอร์, น้ำแข็ง, ของหวาน), toggles: Service charge %, VAT 7%, ส่วนลด ฿. Payers section. Live **receipt preview** with per-person totals and per-item breakdown. Save → goes into ledger. Edit/delete from history.
+2. **หารบิล**: title, optional group, participants (chips; add new friend inline), items (name, price, who shares — chips + "ทุกคน"), a folded **ค่าอื่น ๆ** button (closed by default, its label shows what is on, e.g. "ค่าอื่น ๆ · เซอร์วิส 10%"; opens by itself when something inside is wrong) holding Service charge %, VAT 7%, ส่วนลด ฿. There are no quick item-name chips. Payers section. Live **receipt preview** with per-person totals and per-item breakdown. Save → goes into ledger. Edit/delete from history.
    - Two steps on one screen, switchable at any time: **รายการ** (title, date, people, item lines, หารเท่าทั้งบิล, service, VAT, discount) and **ใครหาร** (who shares each item, payers, receipt).
    - A bar pinned at the bottom always shows the grand total, what still blocks saving, and save. Pressing save while blocked goes to the problem.
    - The date starts as today and can be changed.
@@ -115,17 +115,19 @@ Order, per person:
    - The receipt is at the end of ใครหาร on a phone, and a right column on wide screens.
    - No note field. A **กลุ่ม** picker (optional) sits above ใครมาบ้าง: choosing a group brings its members into the bill, leaving one takes nobody out. Archived groups are not offered.
 3. **กลุ่ม** (4th item in the bottom nav, between หารบิล and ตั้งค่า):
+   - Two sub-tabs at the top: **กลุ่ม** and **รายชื่อ** (friends as colour chips with แก้ชื่อ inline; the colour stays; people who still need a name come first, marked; "เรา" isn't listed; a duplicate name is warned about but allowed; friends are added on หารบิล only). A group's detail page has no tabs.
    - List: newest first, each with member chips and what the group owes me / I owe in it (or เคลียร์แล้ว). Archived groups fold under "เก็บแล้ว". "สร้างกลุ่ม" opens a sheet: name, friends to pick (a new friend can be added there). I am always a member. At least one friend is needed.
-   - Detail (system back button closes it): members, แก้ชื่อ / สมาชิก, **ใครติดใคร** inside the group (the group's own debts, simplified when the switch is on), the **ลดจำนวนการโอน** switch with one line saying what it does, all entries filed in the group (read-only: loans and repayments are deleted from the person's page, bills from their receipt), เก็บกลุ่ม.
+   - Detail (system back button closes it): members, แก้ชื่อ / สมาชิก, **ใครติดใคร** inside the group (the group's own debts, simplified when the switch is on), the **ลดจำนวนการโอน** switch with one line saying what it does, all entries filed in the group (read-only: loans and repayments are deleted from the person's page, bills from their receipt), เก็บกลุ่ม, ลบกลุ่ม.
+   - **ลบกลุ่ม** deletes only the group: its bills, loans and repayments stay and become "ไม่มีกลุ่ม". It asks first, naming the group and the number of entries, and says that if ลดจำนวนการโอน was on, who owes whom reverts to the plain amounts (each person's total stays the same). It cannot be undone.
    - A member who has entries in the group cannot be taken out. A group can be archived only when nobody owes anybody in it; it can be brought back any time. Archived groups stay readable.
    - บันทึกยืมเงิน has an optional group picker, listing only groups the chosen friend is in.
    - The person's page has **แยกตามกลุ่ม** (only when some of the debt sits in a group): one row per group, adding up to the total.
 4. **สรุปเดือน**: month picker; numbers + simple CSS/SVG bars: ส่วนที่เรากินจริง (my owed), เงินที่ควักออกไป (my `payers` amounts in bills + money lent), ให้ยืม / ได้คืน, breakdown by group.
-5. **ตั้งค่า**: friends (rename, archive — can't archive with non-zero balance), friend rename is built in P2 (archive comes later), my PromptPay ID (optional, used in the reminder text) and my QR image (P3; the payee-name check step was dropped with the generated QR), backup, history list.
-   - Two sub-tabs: **ประวัติ** (shown first) and **เพื่อน**. A bottom nav has หารบิล and ตั้งค่า; switching keeps a half-typed bill. On touch screens the nav hides while typing in a field.
+5. **ตั้งค่า**: my PromptPay ID (optional; it makes the QR and goes in the reminder text), backup, history list. Friends moved to กลุ่ม › รายชื่อ (archiving friends comes later).
+   - Two sub-tabs: **ประวัติ** (shown first) and **พร้อมเพย์** (the ID, and a preview of the QR friends will scan). A bottom nav has หารบิล and ตั้งค่า; switching keeps a half-typed bill. On touch screens the nav hides while typing in a field.
    - ประวัติ: saved bills, newest date first, with title, date, head count and total. A row opens the receipt **as saved** (from the `owed` snapshot), with แก้ and ลบ above it. Delete asks first, naming the bill and total.
    - แก้ opens the bill on หารบิล with "กำลังแก้ …" and เลิกแก้. A half-typed new bill is set aside and comes back after saving or cancelling (kept only while the app is open); both return to ประวัติ. Unsaved changes to an edit are only dropped after asking. Deleting the bill being edited ends the edit.
-   - เพื่อน: friends as colour chips with แก้ชื่อ inline; the colour stays. People who still need a name come first, marked. "เรา" isn't listed. A duplicate name is warned about but allowed. Friends are added on หารบิล only.
+   - Every bottom sheet has a chevron-down button at the top right and a grip bar; dragging the header down (past 80px, or a quick flick) closes it, so "ยกเลิก" never needs a scroll. Esc still works.
 
 ## Sharing
 - Text: copy to clipboard + LINE share link (check LINE's current share URL format). Text = title, total, each person's amount, my PromptPay.
@@ -297,7 +299,7 @@ Accounts/login, backend, multi-user sync, multiple currencies, receipt OCR, noti
 | 2026-12-01 | A repayment can be more than is owed; the extra turns the debt around and is filed with no group. | Owner choice at the start of P3. |
 | 2026-12-01 | A repayment from a person's page only clears groups where they owe in that direction, oldest first; other groups are untouched. | Owner choice at the start of P3: ได้คืน in สรุปเดือน stays equal to money really received. |
 | 2026-12-01 | ยอดค้าง gets sub-tabs รายคน / รายบิล and one-tap "จ่ายแล้ว" buttons. จ่ายแล้ว on a bill is stored as a Repay with `billId`, so that bill shows as paid; other repayments clear the oldest open amounts first. | Owner request on the P3 brief, and owner choice (link to the bill). |
-| 2026-12-01 | No generated PromptPay QR and no `qrcode` package: I add my own bank QR image, shown with the amount under it. The payee-name check is dropped. | Owner choice on the P3 brief. |
+| 2026-12-01 | No generated PromptPay QR and no `qrcode` package: I add my own bank QR image, shown with the amount under it. The payee-name check is dropped. **Superseded 2026-12-01** (generated QR, see below). | Owner choice on the P3 brief. |
 | 2026-12-01 | Motion rules added (see Motion): three lengths, two curves, only transform and opacity, reduced motion turns movement off. | Owner asked for motion and interaction design in P3 and approved the draft. |
 | 2026-12-01 | Dates are shown with the Christian Era year (ค.ศ.) everywhere, e.g. `27 พ.ย. 2026`. | Owner's Android test: the date field showed ค.ศ. but the receipt showed พ.ศ. Owner chose ค.ศ. for the whole app. |
 | 2026-12-01 | A repayment in a group with ลดจำนวนการโอน is filed in that group (as for any group). The pair may keep a remainder after the group re-simplifies; per-person totals stay right. | Owner choice at the start of P4: group and overall views must always agree. |
@@ -306,3 +308,10 @@ Accounts/login, backend, multi-user sync, multiple currencies, receipt OCR, noti
 | 2026-12-01 | Every open amount (ติดเรา and เราติด) uses debt rust; the words say the direction. | Owner choice at the P3 review. |
 | 2026-12-01 | `npx impeccable@4.11.1 detect` on `src/` and on the built app: 0 findings except `cream-palette` on the page background (already pinned by the owner); `#000` in the receipt's torn-edge mask added to the ignore list with a reason. | Owner approved running the Impeccable checks on P3 and P4. |
 | 2026-12-01 | The wording in DESIGN.md (Creative North Star "The receipt you can check", the Overview and the named rules) stays as written. | Owner confirmed it as it is. |
+| 2026-12-01 | The PromptPay QR is generated on the device with the `qrcode` package (and `jsqr` for tests), replacing the P3 "own QR image" decision. The image upload, `myQrImage` and the "แสดง QR" button are removed. | Owner's Android test: wanted the QR generated from the number and shown at the corner of bills and payment screens. Owner approved installing both packages. |
+| 2026-12-01 | Saved-bill receipts show a QR under each friend who owes me for that bill, for that bill's amount only. A person's page shows one for the total they owe. | My reading of "QR in the corner of bills and payment screens"; not contradicted. |
+| 2026-12-01 | Bottom sheets get a chevron-down button and swipe-down-to-close. | Owner's Android test: had to scroll down to reach ยกเลิก on บันทึกยืมเงิน. |
+| 2026-12-01 | The quick item-name chips are removed. ค่าอื่น ๆ (service, VAT, discount) folds into one button, closed by default; it still works as before and opens by itself on an error. | Owner's Android test: the chips were cluttered. Owner chose "fold into a button" for ค่าอื่น ๆ. |
+| 2026-12-01 | กลุ่ม gets ลบกลุ่ม: deletes only the group, entries become ไม่มีกลุ่ม, asks first. | Owner choice ("ลบแค่กลุ่ม"). |
+| 2026-12-01 | The friends list moves from ตั้งค่า to กลุ่ม as the **รายชื่อ** sub-tab. ตั้งค่า sub-tabs are now ประวัติ and พร้อมเพย์. | Owner request. The bottom nav label stays กลุ่ม. |
+| 2026-12-01 | Thai/English language switch is a separate later PR; the logo, mascot and name are handled in their own thread. | Needs every screen translated, and the English is for the owner to review. |

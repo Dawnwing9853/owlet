@@ -4,7 +4,7 @@ import type { Person, PersonId } from '../../domain/types'
 import type { SaveResult } from '../../storage/repository'
 import { PersonChip } from '../../ui/PersonChip'
 import { focusAfterRender } from '../../ui/focus'
-import { duplicateName, friendsToList } from './history'
+import { duplicateName, friendsToList } from '../settings/history'
 
 interface Props {
   people: Person[]

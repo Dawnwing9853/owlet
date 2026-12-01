@@ -34,7 +34,6 @@ export interface BillForm {
   payerTexts: Record<PersonId, string>
 }
 
-export const QUICK_NAMES = ['อาหาร', 'เครื่องดื่ม', 'เบียร์', 'เหล้า', 'มิกเซอร์', 'น้ำแข็ง', 'ของหวาน']
 export const WHOLE_BILL_NAME = 'หารเท่าทั้งบิล'
 const DEFAULT_SERVICE_PCT = '10'
 
@@ -214,20 +213,6 @@ export function splitWholeBill(form: BillForm, rowId: string): BillForm {
     followsPeople: true,
   }
   return { ...form, items: [...form.items.filter((r) => !isBlankRow(r)), row] }
-}
-
-/** Puts a quick name where it was most likely meant. Returns the row that got it. */
-export function quickName(
-  form: BillForm,
-  name: string,
-  activeRowId: string | undefined,
-  newRowId: string,
-): { form: BillForm; rowId: string } {
-  const active = form.items.find((row) => row.id === activeRowId)
-  const last = form.items.at(-1)
-  const target = [active, last].find((row) => row !== undefined && row.name.trim() === '')
-  if (target) return { form: updateRow(form, target.id, { name }), rowId: target.id }
-  return { form: updateRow(addRow(form, newRowId), newRowId, { name }), rowId: newRowId }
 }
 
 export function addPerson(form: BillForm, personId: PersonId): BillForm {

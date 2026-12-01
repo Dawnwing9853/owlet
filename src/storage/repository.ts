@@ -8,7 +8,7 @@ import { finalizeBill, type BillIssue } from '../domain/split'
 import type { Bill, Group, Loan, Person, PersonId, Repay, Satang, Settings } from '../domain/types'
 import { newId } from './ids'
 import { emptyData, parseStore, type AppData, type Quarantined } from './parse'
-import { ME_ID, entrySchema, isQrImage, personSchema, problemsOf, type Problem } from './schema'
+import { ME_ID, entrySchema, personSchema, problemsOf, type Problem } from './schema'
 
 export const STORAGE_KEY = 'owlet:data'
 
@@ -244,6 +244,22 @@ export function createRepository(store: KeyValueStore, random: () => number = Ma
       })
     },
 
+    /**
+     * Deletes a group. What was filed in it stays, as ไม่มีกลุ่ม: nothing is
+     * deleted but the group itself.
+     */
+    deleteGroup(id: string): SaveResult<null> {
+      return update<null>((data) => {
+        if (!data.groups.some((g) => g.id === id)) return { ok: false, reason: 'unknown-group' }
+        const entries = data.entries.map((entry) => {
+          if (entry.groupId !== id) return entry
+          const { groupId: _, ...rest } = entry
+          return rest as typeof entry
+        })
+        return { data: { ...data, groups: data.groups.filter((g) => g.id !== id), entries }, value: null }
+      })
+    },
+
     /** Archiving needs the group to be settled; bringing it back never does. */
     setGroupArchived(id: string, archived: boolean): SaveResult<Group> {
       return changeGroup(id, (group, data) => {
@@ -252,16 +268,6 @@ export function createRepository(store: KeyValueStore, random: () => number = Ma
         if (archived) next.archived = true
         else delete next.archived
         return next
-      })
-    },
-
-    /** A `data:image/…` URL of my own bank QR. `null` removes it. */
-    setQrImage(dataUrl: string | null): SaveResult<Settings> {
-      if (dataUrl !== null && !isQrImage(dataUrl)) return { ok: false, reason: 'invalid-data', problems: ['shape'] }
-      return update<Settings>((data) => {
-        const { myQrImage: _, ...rest } = data.settings
-        const settings: Settings = dataUrl === null ? rest : { ...rest, myQrImage: dataUrl }
-        return { data: { ...data, settings }, value: settings }
       })
     },
 

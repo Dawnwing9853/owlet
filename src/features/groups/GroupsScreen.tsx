@@ -5,9 +5,11 @@ import type { Group, Person, PersonId } from '../../domain/types'
 import { entryPersonIds } from '../../domain/ledger'
 import type { AppData } from '../../storage/parse'
 import type { GroupInput, SaveResult } from '../../storage/repository'
+import { Tabs } from '../../ui/Tabs'
 import { PersonChip } from '../../ui/PersonChip'
 import { focusAfterRender } from '../../ui/focus'
 import { friendsToList } from '../settings/history'
+import { FriendsList } from './FriendsList'
 import { GroupDetail } from './GroupDetail'
 import { GroupSheet } from './GroupSheet'
 import { groupEntries, groupRows, type GroupRow } from './groups'
@@ -18,13 +20,23 @@ export interface GroupsActions {
   onSimplify: (id: string, simplify: boolean) => SaveResult<Group>
   onArchive: (id: string, archived: boolean) => SaveResult<Group>
   onAddPerson: (name: string) => SaveResult<Person>
+  onRename: (id: PersonId, name: string) => SaveResult<Person>
+  onDelete: (id: string) => SaveResult<null>
+  onGoToBill: () => void
 }
+
+type Tab = 'groups' | 'names'
+const TABS = [
+  ['groups', 'กลุ่ม'],
+  ['names', 'รายชื่อ'],
+] as const
 
 type Sheet = { kind: 'create' } | { kind: 'edit'; id: string } | null
 
 export function GroupsScreen({ data, active, ...actions }: { data: AppData; active: boolean } & GroupsActions) {
   const [groupId, setGroupId] = useState<string | null>(null)
   const [sheet, setSheet] = useState<Sheet>(null)
+  const [tab, setTab] = useState<Tab>('groups')
 
   const rows = groupRows(data.entries, data.groups, data.people, 'me')
   const current = groupId === null ? null : data.groups.find((g) => g.id === groupId)
@@ -82,12 +94,19 @@ export function GroupsScreen({ data, active, ...actions }: { data: AppData; acti
           onEdit={() => setSheet({ kind: 'edit', id: current.id })}
           onSimplify={(simplify) => actions.onSimplify(current.id, simplify).ok}
           onArchive={(value) => actions.onArchive(current.id, value).ok}
+          onDelete={() => actions.onDelete(current.id).ok}
         />
       ) : (
         <div className="mx-auto w-full max-w-xl pb-6">
-          <h1 className="sr-only">กลุ่ม</h1>
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <p className="text-lg font-medium">กลุ่ม</p>
+          <h1 className="sr-only">กลุ่มและรายชื่อ</h1>
+          <Tabs label="กลุ่มและรายชื่อ" tabs={TABS} value={tab} panelId="groups-panel" onChange={setTab} />
+
+          <div id="groups-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+          {tab === 'names' ? (
+            <FriendsList people={data.people} onRename={actions.onRename} onGoToBill={actions.onGoToBill} />
+          ) : (
+          <>
+          <div className="mb-3 flex justify-end">
             <button type="button" className="btn" onClick={() => setSheet({ kind: 'create' })}>
               <Plus aria-hidden size={18} />
               สร้างกลุ่ม
@@ -117,6 +136,9 @@ export function GroupsScreen({ data, active, ...actions }: { data: AppData; acti
               </ul>
             </details>
           )}
+          </>
+          )}
+          </div>
         </div>
       )}
 

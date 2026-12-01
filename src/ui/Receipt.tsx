@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import { formatBaht } from '../domain/money'
 import type { BillBreakdown, BillDraft } from '../domain/split'
 import type { Person, PersonId, Satang } from '../domain/types'
+import { PromptPayQr } from './PromptPayQr'
 import { formatThaiDate } from './format'
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
   people: Person[]
   /** Show only saved totals and amounts, with no worked-out details. */
   summaryOnly?: boolean
+  /** My PromptPay, and what each person owes me for this bill: they get a QR for that. */
+  pay?: { promptPayId: string; owedToMe: Record<PersonId, Satang> }
 }
 
 function Line({ label, amount, strong }: { label: string; amount: Satang; strong?: boolean }) {
@@ -25,7 +28,7 @@ function Line({ label, amount, strong }: { label: string; amount: Satang; strong
   )
 }
 
-export function Receipt({ title, date, draft, breakdown, people, summaryOnly }: Props) {
+export function Receipt({ title, date, draft, breakdown, people, summaryOnly, pay }: Props) {
   const nameOf = (id: PersonId) => people.find((p) => p.id === id)?.name ?? '(ไม่ทราบชื่อ)'
   const { totals, unassigned } = breakdown
   const priced = draft.items.filter((item) => Number.isFinite(item.price))
@@ -80,10 +83,21 @@ export function Receipt({ title, date, draft, breakdown, people, summaryOnly }: 
           <ul>
             {sharers.map((person) => {
               const share = breakdown.people[person.id]!
+              const owedToMe = pay?.owedToMe[person.id] ?? 0
+              // Saved bills only: the friend scans this to pay me their part of it.
+              const qr = pay && owedToMe > 0 && (
+                <div className="flex items-center justify-between gap-3 pb-2 pl-6">
+                  <p className="text-sm">
+                    ให้ {person.name} สแกนจ่าย {formatBaht(owedToMe)}
+                  </p>
+                  <PromptPayQr promptPayId={pay.promptPayId} amount={owedToMe} size={88} />
+                </div>
+              )
               if (summaryOnly) {
                 return (
                   <li key={person.id}>
                     <Line label={person.name} amount={share.owed} />
+                    {qr}
                   </li>
                 )
               }
@@ -106,6 +120,7 @@ export function Receipt({ title, date, draft, breakdown, people, summaryOnly }: 
                       {share.vat > 0 && <Line label="VAT" amount={share.vat} />}
                     </div>
                   </details>
+                  {qr}
                 </li>
               )
             })}

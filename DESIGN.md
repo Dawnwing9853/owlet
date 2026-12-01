@@ -200,7 +200,7 @@ Quiet, solid controls. State is shown by shape, icon and words, not colour alone
 - **Blocked primary:** white with a 2px brown outline. It still works: pressing it goes to the problem.
 - **Inactive primary:** pale tan fill, no border. It does nothing yet ("เลือกคนก่อน").
 - **Action** (adds to the bill): brown border and brown text.
-- **Suggestion** (quick item names): no white fill, weight 400.
+- **Suggestion** (fills a field with a likely value, e.g. the full amount owed): no white fill, weight 400.
 - **Quiet:** no border, brown text.
 - **Used up** ("มาครบทุกคนแล้ว"): plain text with its icon, flush left, kept in place so focus has somewhere to be.
 - **Press / focus:** scale 0.96 while pressed; 3px brown outline, offset 2px, on keyboard focus. Full-width list rows don't scale.

@@ -5,6 +5,7 @@ import type { Bill, Person } from '../../domain/types'
 import { ME_ID } from '../../storage/schema'
 import { formatThaiDate } from '../../ui/format'
 import { focusAfterRender } from '../../ui/focus'
+import { changeBetween } from '../../domain/reminder'
 import { Receipt } from '../../ui/Receipt'
 import { billHistory, billTotal, savedReceipt } from './history'
 import type { AppData } from '../../storage/parse'
@@ -44,6 +45,7 @@ export function HistoryList({ data, ...actions }: { data: AppData } & HistoryAct
           key={bill.id}
           bill={bill}
           people={data.people}
+          promptPayId={data.settings.myPromptPayId}
           open={openId === bill.id}
           onToggle={() => setOpenId(openId === bill.id ? null : bill.id)}
           {...actions}
@@ -56,6 +58,7 @@ export function HistoryList({ data, ...actions }: { data: AppData } & HistoryAct
 function HistoryRow({
   bill,
   people,
+  promptPayId,
   open,
   onToggle,
   editing,
@@ -65,6 +68,7 @@ function HistoryRow({
 }: Omit<HistoryActions, 'onGoToBill'> & {
   bill: Bill
   people: Person[]
+  promptPayId: string | undefined
   open: boolean
   onToggle: () => void
 }) {
@@ -182,15 +186,31 @@ function HistoryRow({
         </div>
       )}
 
-      {open && <OpenBill bill={bill} people={people} panelId={panelId} />}
+      {open && <OpenBill bill={bill} people={people} promptPayId={promptPayId} panelId={panelId} />}
     </li>
   )
 }
 
 /** Worked out only while a row is open: a long history stays quick. */
-function OpenBill({ bill, people, panelId }: { bill: Bill; people: Person[]; panelId: string }) {
+function OpenBill({
+  bill,
+  people,
+  promptPayId,
+  panelId,
+}: {
+  bill: Bill
+  people: Person[]
+  promptPayId: string | undefined
+  panelId: string
+}) {
   const { breakdown, summaryOnly } = savedReceipt(bill)
   const listed = people.filter((p) => bill.owed[p.id] !== undefined || bill.payers[p.id] !== undefined || p.id === ME_ID)
+  // What each friend owes me for this bill alone, so their QR asks for exactly that.
+  const owedToMe: Record<string, number> = {}
+  for (const person of listed) {
+    const owed = changeBetween(bill, ME_ID, person.id)
+    if (owed > 0) owedToMe[person.id] = owed
+  }
   return (
     <div id={panelId} className="pb-3 drop-shadow-sm">
       <Receipt
@@ -200,6 +220,7 @@ function OpenBill({ bill, people, panelId }: { bill: Bill; people: Person[]; pan
         breakdown={breakdown}
         people={listed}
         summaryOnly={summaryOnly}
+        pay={promptPayId ? { promptPayId, owedToMe } : undefined}
       />
     </div>
   )

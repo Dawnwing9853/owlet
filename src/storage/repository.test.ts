@@ -419,25 +419,6 @@ describe('loans, repayments and my PromptPay', () => {
     expect(loaded(repo).data.settings).toEqual({ schemaVersion: 1, lastBackupAt: 9 })
   })
 
-  it('stores my QR image and removes it', () => {
-    const { repo } = setup()
-    const image = 'data:image/png;base64,iVBORw0KGgo='
-    expect(repo.setQrImage(image)).toMatchObject({ ok: true })
-    expect(loaded(repo).data.settings.myQrImage).toBe(image)
-    expect(repo.setQrImage(null)).toMatchObject({ ok: true })
-    expect('myQrImage' in loaded(repo).data.settings).toBe(false)
-  })
-
-  it.each([
-    ['not a picture', 'data:text/html;base64,PGI+'],
-    ['a web address', 'https://example.com/qr.png'],
-    ['too big', `data:image/png;base64,${'A'.repeat(400_000)}`],
-  ])('refuses a QR image that is %s', (_, image) => {
-    const { repo, state } = setup()
-    expect(repo.setQrImage(image)).toEqual({ ok: false, reason: 'invalid-data', problems: ['shape'] })
-    expect(state.writes).toBe(0)
-  })
-
   it('refuses an invalid PromptPay ID without writing', () => {
     const { repo, state } = setup()
     expect(repo.setPromptPayId('1234567890123')).toEqual({ ok: false, reason: 'invalid-data', problems: ['promptpay'] })
@@ -510,6 +491,31 @@ describe('groups', () => {
     expect(archived.ok && archived.value.archived).toBe(true)
     const back = repo.setGroupArchived(id, false)
     expect(back.ok && 'archived' in back.value).toBe(false)
+  })
+})
+
+describe('deleting a group', () => {
+  it('removes the group and keeps its entries, with no group, in the same order', () => {
+    const { repo, raw } = setup(storeWith('p-1'))
+    const g = repo.addGroup({ name: 'g', memberIds: ['p-1'] })
+    const other = repo.addGroup({ name: 'other', memberIds: ['p-1'] })
+    if (!g.ok || !other.ok) throw new Error('setup')
+    const a = repo.saveLoan({ date: '2026-11-01', lenderId: 'me', borrowerId: 'p-1', amount: 500, groupId: g.value.id })
+    const b = repo.saveLoan({ date: '2026-11-02', lenderId: 'me', borrowerId: 'p-1', amount: 700, groupId: other.value.id })
+    if (!a.ok || !b.ok) throw new Error('setup')
+    expect(repo.deleteGroup(g.value.id)).toMatchObject({ ok: true })
+    const stored = JSON.parse(raw()!).data
+    expect(stored.groups.map((x: { id: string }) => x.id)).toEqual([other.value.id])
+    expect(stored.entries).toEqual([
+      { kind: 'loan', id: a.value.id, date: '2026-11-01', lenderId: 'me', borrowerId: 'p-1', amount: 500 },
+      b.value,
+    ])
+  })
+
+  it('refuses a group that does not exist, without writing', () => {
+    const { repo, state } = setup()
+    expect(repo.deleteGroup('nope')).toEqual({ ok: false, reason: 'unknown-group' })
+    expect(state.writes).toBe(0)
   })
 })
 

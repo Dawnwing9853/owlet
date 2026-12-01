@@ -14,7 +14,6 @@ import {
   parseServicePct,
   personUsage,
   priceError,
-  quickName,
   removePerson,
   removeRow,
   selectEveryone,
@@ -233,22 +232,6 @@ describe('rows', () => {
       { id: 'whole', name: 'หารเท่าทั้งบิล', priceText: '', sharedBy: ['me', 'ton'], followsPeople: true },
     ])
     expect(splitWholeBill(typed(['a', '1']), 'whole').items.map((i) => i.id)).toEqual(['r0', 'whole'])
-  })
-
-  it('a quick name fills the row being edited if it has no name', () => {
-    const form = typed(['', '10'], ['', ''])
-    const result = quickName(form, 'เบียร์', 'r0', 'new')
-    expect(result.form.items[0]!.name).toBe('เบียร์')
-    expect(result.rowId).toBe('r0')
-  })
-
-  it('a quick name otherwise fills the empty last row, or adds one', () => {
-    const intoLast = quickName(typed(['a', '10'], ['', '']), 'เหล้า', 'r0', 'new')
-    expect(intoLast.rowId).toBe('r1')
-    expect(intoLast.form.items.map((i) => i.name)).toEqual(['a', 'เหล้า'])
-    const added = quickName(typed(['a', '10']), 'เหล้า', undefined, 'new')
-    expect(added.rowId).toBe('new')
-    expect(added.form.items.map((i) => i.name)).toEqual(['a', 'เหล้า'])
   })
 })
 
