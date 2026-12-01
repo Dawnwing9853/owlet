@@ -208,8 +208,7 @@ Save each report as `docs/reports/phase-N.md` with screenshots in `docs/screensh
 - When I change a decision (here or in another chat), update `docs/SPEC.md` in the same commit as the code. Keep a `## Decision log` at the bottom of it: date · decision · reason.
 
 ## Notes for later phases
-- P3: `newId` only makes `p` / `b` / `i` ids; loans and repayments need their own.
-- P3: an invalid `myPromptPayId` quarantines the whole settings object and loses `lastBackupAt` too. Quarantine only the bad field.
+- P4: in a group with "ลดจำนวนการโอน", a repayment changes the nets and the greedy simplification can then route the group's debts differently, so the pair may not end at zero. The property tests for `planRepayment` leave simplified groups out until P4 decides how repaying works there.
 - P5: add a test for renaming a friend stored at position 0 (`index < 0` in `renamePerson`); app-written data always has me first, but an imported file may not.
 - P5: load (and so import) does not yet check that a bill total is at most ฿999,999,999.99, or that `servicePct` has at most 2 decimals. Saving does. Add both before import.
 - Deferred from P2, no phase set yet (from `/impeccable critique` and `/impeccable audit`; the full critique is only on the owner's laptop in `.impeccable/critique/`):
@@ -273,3 +272,4 @@ Accounts/login, backend, multi-user sync, multiple currencies, receipt OCR, noti
 | 2026-11-30 | Digits use Noto Sans Thai everywhere, through a digits-only face (U+0030–0039) listed before Mitr. All other text stays Mitr. | Owner choice at the anti-slop gate: Mitr draws zero with a slash, so "10 คน" read like terminal text. |
 | 2026-11-30 | The owl details (mascot, empty states, coin-gold numbers) move to P6, with the PWA icons. | Owner choice at the anti-slop gate: no artwork exists yet. |
 | 2026-11-30 | Anti-slop gate passed for the bill and settings screens: no high or critical finding after the re-audit. | Owner approved from 375px screenshots. |
+| 2026-12-01 | Loans get `l-` ids and repayments `r-` ids. Settings are checked field by field: a bad field is set aside on its own (new problem code `promptpay`, "เลขพร้อมเพย์ผิด"), the rest still loads. | P3 notes from the Phase 2 review. |

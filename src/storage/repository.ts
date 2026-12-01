@@ -1,8 +1,10 @@
 // The only code that reads or writes localStorage.
 import { pickColorSlot } from '../domain/colors'
 import { entryPersonIds } from '../domain/ledger'
+import { parsePromptPayId } from '../domain/promptpay'
+import { planRepayment } from '../domain/repay'
 import { finalizeBill, type BillIssue } from '../domain/split'
-import type { Bill, Person, PersonId } from '../domain/types'
+import type { Bill, Loan, Person, PersonId, Repay, Satang, Settings } from '../domain/types'
 import { newId } from './ids'
 import { emptyData, parseStore, type AppData, type Quarantined } from './parse'
 import { ME_ID, entrySchema, personSchema, problemsOf, type Problem } from './schema'
@@ -19,10 +21,14 @@ export type LoadResult =
 /** A bill as the form knows it. `owed` is deliberately not accepted. */
 export type BillInput = Omit<Bill, 'kind' | 'id' | 'owed'> & { id?: string }
 
+/** A loan as the form knows it. */
+export type LoanInput = Omit<Loan, 'kind' | 'id'>
+
 export type SaveFailure =
   | { ok: false; reason: 'invalid-bill'; issues: BillIssue[] }
   | { ok: false; reason: 'invalid-data'; problems: Problem[] }
   | { ok: false; reason: 'unknown-person'; personIds: PersonId[] }
+  | { ok: false; reason: 'invalid-repayment'; problem: 'nothing-owed' | 'not-positive' | 'over'; max: Satang }
   | { ok: false; reason: 'store-unavailable' }
   | { ok: false; reason: 'write-failed' }
 
@@ -101,6 +107,57 @@ export function createRepository(store: KeyValueStore, random: () => number = Ma
         }
         const entries = index < 0 ? [...data.entries, bill] : data.entries.with(index, bill)
         return { data: { ...data, entries }, value: bill }
+      })
+    },
+
+    /** Lender and borrower must be two different people who exist. */
+    saveLoan(input: LoanInput): SaveResult<Loan> {
+      const { note, ...rest } = input
+      const trimmed = note?.trim()
+      const checked = entrySchema.safeParse({
+        ...rest,
+        ...(trimmed ? { note: trimmed } : {}),
+        kind: 'loan',
+        id: newId('l'),
+      })
+      if (!checked.success) return { ok: false, reason: 'invalid-data', problems: problemsOf(checked.error) }
+      const loan = checked.data as Loan
+      if (loan.amount <= 0) return { ok: false, reason: 'invalid-data', problems: ['amount'] }
+      if (loan.lenderId === loan.borrowerId) return { ok: false, reason: 'invalid-data', problems: ['shape'] }
+      return update<Loan>((data) => {
+        const known = new Set(data.people.map((p) => p.id))
+        const personIds = entryPersonIds(loan).filter((id) => !known.has(id))
+        if (personIds.length > 0) return { ok: false, reason: 'unknown-person', personIds }
+        return { data: { ...data, entries: [...data.entries, loan] }, value: loan }
+      })
+    },
+
+    /**
+     * Records money between me and one person, filed per group with the oldest
+     * debt first (`planRepayment`). Planned on freshly loaded data.
+     */
+    recordRepayment(personId: PersonId, amount: Satang, date: string): SaveResult<Repay[]> {
+      return update<Repay[]>((data) => {
+        const plan = planRepayment(data.entries, data.groups, ME_ID, personId, amount)
+        if (!plan.ok) return { ok: false, reason: 'invalid-repayment', problem: plan.reason, max: plan.max }
+        const repays: Repay[] = []
+        for (const part of plan.parts) {
+          const checked = entrySchema.safeParse({ kind: 'repay', id: newId('r'), date, ...part })
+          if (!checked.success) return { ok: false, reason: 'invalid-data', problems: problemsOf(checked.error) }
+          repays.push(checked.data as Repay)
+        }
+        return { data: { ...data, entries: [...data.entries, ...repays] }, value: repays }
+      })
+    },
+
+    /** Stores the digits only. `null` removes it. */
+    setPromptPayId(input: string | null): SaveResult<Settings> {
+      const parsed = input === null ? null : parsePromptPayId(input)
+      if (input !== null && parsed === null) return { ok: false, reason: 'invalid-data', problems: ['promptpay'] }
+      return update<Settings>((data) => {
+        const { myPromptPayId: _, ...rest } = data.settings
+        const settings: Settings = parsed ? { ...rest, myPromptPayId: parsed.value } : rest
+        return { data: { ...data, settings }, value: settings }
       })
     },
 

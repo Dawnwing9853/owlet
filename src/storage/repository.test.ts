@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { computeBill } from '../domain/split'
 import { PEOPLE, validBillDraft } from '../domain/testing/arbitraries'
 import { newId } from './ids'
-import { STORAGE_KEY, createRepository, type BillInput, type KeyValueStore } from './repository'
+import { STORAGE_KEY, createRepository, type BillInput, type KeyValueStore, type LoanInput } from './repository'
 
 function fakeStore(initial?: string) {
   const values = new Map<string, string>()
@@ -272,6 +272,97 @@ describe('delete and friends', () => {
     const made = Array.from({ length: 1000 }, () => newId('b'))
     expect(new Set(made).size).toBe(1000)
     expect(made.filter((id) => !/^b-[0-9a-f]{24}$/.test(id))).toEqual([])
+  })
+})
+
+describe('loans, repayments and my PromptPay', () => {
+  const lent = (over: Partial<LoanInput> = {}): LoanInput => ({
+    date: '2026-11-29',
+    lenderId: 'me',
+    borrowerId: 'p-1',
+    amount: 6000,
+    ...over,
+  })
+
+  it('saves a loan with a new l- id and a trimmed note', () => {
+    const { repo } = setup()
+    const result = repo.saveLoan(lent({ note: '  ค่าแท็กซี่ ' }))
+    if (!result.ok) throw new Error(result.reason)
+    expect(result.value).toMatchObject({ kind: 'loan', amount: 6000, note: 'ค่าแท็กซี่' })
+    expect(result.value.id).toMatch(/^l-[0-9a-f]{24}$/)
+    expect(loaded(repo).data.entries).toEqual([result.value])
+  })
+
+  it('leaves out a blank note', () => {
+    const { repo } = setup()
+    const result = repo.saveLoan(lent({ note: '   ' }))
+    expect(result.ok && 'note' in result.value).toBe(false)
+  })
+
+  it.each([
+    ['a zero amount', lent({ amount: 0 }), { reason: 'invalid-data', problems: ['amount'] }],
+    ['a fractional amount', lent({ amount: 1.5 }), { reason: 'invalid-data', problems: ['amount'] }],
+    ['a date that does not exist', lent({ date: '2026-02-30' }), { reason: 'invalid-data', problems: ['date'] }],
+    ['the same person on both sides', lent({ borrowerId: 'me' }), { reason: 'invalid-data', problems: ['shape'] }],
+    ['someone who does not exist', lent({ borrowerId: 'p-nope' }), { reason: 'unknown-person', personIds: ['p-nope'] }],
+  ])('refuses a loan with %s', (_, loan, failure) => {
+    const { repo, state } = setup()
+    expect(repo.saveLoan(loan)).toEqual({ ok: false, ...failure })
+    expect(state.writes).toBe(0)
+  })
+
+  it('records a partial repayment as an r- Repay from them to me', () => {
+    const { repo } = setup()
+    repo.saveLoan(lent())
+    const result = repo.recordRepayment('p-1', 2500, '2026-11-30')
+    if (!result.ok) throw new Error(result.reason)
+    expect(result.value).toHaveLength(1)
+    expect(result.value[0]).toMatchObject({ kind: 'repay', fromId: 'p-1', toId: 'me', amount: 2500, date: '2026-11-30' })
+    expect(result.value[0]!.id).toMatch(/^r-[0-9a-f]{24}$/)
+    expect(loaded(repo).data.entries).toHaveLength(2)
+  })
+
+  it.each([
+    ['more than they owe', 6001, { problem: 'over', max: 6000 }],
+    ['nothing', 0, { problem: 'not-positive', max: 6000 }],
+  ])('refuses to record a repayment of %s', (_, amount, failure) => {
+    const { repo, state } = setup()
+    repo.saveLoan(lent())
+    const writes = state.writes
+    expect(repo.recordRepayment('p-1', amount, '2026-11-30')).toEqual({
+      ok: false,
+      reason: 'invalid-repayment',
+      ...failure,
+    })
+    expect(state.writes).toBe(writes)
+  })
+
+  it('refuses a repayment when nothing is owed, and one with a bad date', () => {
+    const { repo } = setup()
+    expect(repo.recordRepayment('p-1', 100, '2026-11-30')).toEqual({
+      ok: false,
+      reason: 'invalid-repayment',
+      problem: 'nothing-owed',
+      max: 0,
+    })
+    repo.saveLoan(lent())
+    expect(repo.recordRepayment('p-1', 100, 'soon')).toEqual({ ok: false, reason: 'invalid-data', problems: ['date'] })
+  })
+
+  it('stores my PromptPay ID as digits, keeps other settings, and removes it', () => {
+    const { repo } = setup(
+      JSON.stringify({ data: { people: [], groups: [], entries: [], settings: { schemaVersion: 1, lastBackupAt: 9 } } }),
+    )
+    expect(repo.setPromptPayId('081-234-5678')).toMatchObject({ ok: true })
+    expect(loaded(repo).data.settings).toEqual({ schemaVersion: 1, lastBackupAt: 9, myPromptPayId: '0812345678' })
+    expect(repo.setPromptPayId(null)).toMatchObject({ ok: true })
+    expect(loaded(repo).data.settings).toEqual({ schemaVersion: 1, lastBackupAt: 9 })
+  })
+
+  it('refuses an invalid PromptPay ID without writing', () => {
+    const { repo, state } = setup()
+    expect(repo.setPromptPayId('1234567890123')).toEqual({ ok: false, reason: 'invalid-data', problems: ['promptpay'] })
+    expect(state.writes).toBe(0)
   })
 })
 

@@ -147,12 +147,28 @@ describe('other damaged records', () => {
     expect(result.quarantine[0]!.problems).toEqual(['me'])
   })
 
-  it('falls back to default settings when the PromptPay ID is invalid', () => {
-    const settings = { schemaVersion: SCHEMA_VERSION, myPromptPayId: '123' }
+  it('sets aside only an invalid PromptPay ID, keeping the other settings', () => {
+    const settings = { schemaVersion: SCHEMA_VERSION, myPromptPayId: '123', lastBackupAt: 5 }
+    const result = ok(parseStore(store([], { settings })))
+    expect(result.data.settings).toEqual({ schemaVersion: SCHEMA_VERSION, lastBackupAt: 5 })
+    expect(result.quarantine).toEqual([{ collection: 'settings', raw: { myPromptPayId: '123' }, problems: ['promptpay'] }])
+    expect(describeQuarantined(result.quarantine[0]!)).toBe('การตั้งค่า: เลขพร้อมเพย์ผิด')
+  })
+
+  it('sets aside every bad settings field together, in one record', () => {
+    const settings = { schemaVersion: SCHEMA_VERSION, myPromptPayId: 12, lastBackupAt: 'yesterday' }
     const result = ok(parseStore(store([], { settings })))
     expect(result.data.settings).toEqual({ schemaVersion: SCHEMA_VERSION })
-    expect(result.quarantine).toEqual([{ collection: 'settings', raw: settings, problems: ['shape'] }])
-    expect(describeQuarantined(result.quarantine[0]!)).toBe('การตั้งค่า: ข้อมูลไม่ครบหรือผิดรูปแบบ')
+    expect(result.quarantine).toEqual([
+      { collection: 'settings', raw: { myPromptPayId: 12, lastBackupAt: 'yesterday' }, problems: ['shape'] },
+    ])
+  })
+
+  it('drops settings fields it does not know, as before', () => {
+    const settings = { schemaVersion: SCHEMA_VERSION, theme: 'dark' }
+    const result = ok(parseStore(store([], { settings })))
+    expect(result.data.settings).toEqual({ schemaVersion: SCHEMA_VERSION })
+    expect(result.quarantine).toEqual([])
   })
 
   it.each([

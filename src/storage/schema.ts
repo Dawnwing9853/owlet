@@ -13,7 +13,7 @@ export const SCHEMA_VERSION = 1
 export const ME_ID = 'me'
 
 /** Why a record was set aside. Used as zod issue messages. */
-export const PROBLEMS = ['shape', 'amount', 'date', 'unbalanced', 'duplicate-id', 'me'] as const
+export const PROBLEMS = ['shape', 'amount', 'date', 'unbalanced', 'duplicate-id', 'me', 'promptpay'] as const
 export type Problem = (typeof PROBLEMS)[number]
 
 const fail = (problem: Problem) => ({ message: problem })
@@ -107,7 +107,7 @@ export const settingsSchema = z.object({
   schemaVersion: z.number().int().min(1),
   myPromptPayId: z
     .string()
-    .refine((value) => parsePromptPayId(value) !== null, fail('shape'))
+    .refine((value) => parsePromptPayId(value) !== null, fail('promptpay'))
     .optional(),
   lastBackupAt: z.number().optional(),
 }) satisfies z.ZodType<Settings>
