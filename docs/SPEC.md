@@ -61,7 +61,7 @@ Repay    { kind:'repay', id, date, fromId, toId, amount: Satang, groupId?, note?
 Settings { myPromptPayId?: string, lastBackupAt?: number, schemaVersion: number }
 ```
 Groups are optional: an entry with no `groupId` is "ไม่มีกลุ่ม".
-Every `date` is a local calendar date string, `YYYY-MM-DD`. `servicePct` allows up to 2 decimal places; `0` means off.
+Every `date` is a local calendar date string, `YYYY-MM-DD`.  Shown to the user with Thai month names and a Christian Era year (`27 พ.ย. 2026`). `servicePct` allows up to 2 decimal places; `0` means off.
 
 ## Bill calculation (src/domain/split.ts)
 Order, per person:
@@ -273,3 +273,4 @@ Accounts/login, backend, multi-user sync, multiple currencies, receipt OCR, noti
 | 2026-11-30 | Digits use Noto Sans Thai everywhere, through a digits-only face (U+0030–0039) listed before Mitr. All other text stays Mitr. | Owner choice at the anti-slop gate: Mitr draws zero with a slash, so "10 คน" read like terminal text. |
 | 2026-11-30 | The owl details (mascot, empty states, coin-gold numbers) move to P6, with the PWA icons. | Owner choice at the anti-slop gate: no artwork exists yet. |
 | 2026-11-30 | Anti-slop gate passed for the bill and settings screens: no high or critical finding after the re-audit. | Owner approved from 375px screenshots. |
+| 2026-12-01 | Dates are shown with the Christian Era year (ค.ศ.) everywhere, e.g. `27 พ.ย. 2026`. | Owner's Android test: the date field showed ค.ศ. but the receipt showed พ.ศ. Owner chose ค.ศ. for the whole app. |
