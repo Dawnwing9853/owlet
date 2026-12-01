@@ -2,21 +2,13 @@
 import { Download, RotateCw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { focusAfterRender } from './focus'
+import { useT } from '../i18n'
 
 const TEXT = {
-  unreadable: {
-    title: 'อ่านข้อมูลในเครื่องไม่ได้',
-    body: 'แอปยังไม่ได้เขียนทับอะไร บันทึกข้อมูลดิบเก็บไว้ก่อน',
-  },
-  'newer-version': {
-    title: 'ข้อมูลมาจากแอปเวอร์ชันใหม่กว่า',
-    body: 'รีโหลดเพื่ออัปเดตแอป ข้อมูลยังอยู่ครบ',
-  },
-  crash: {
-    title: 'แอปพังกลางทาง',
-    body: 'ข้อมูลที่บันทึกแล้วยังอยู่ ลองรีโหลดก่อน',
-  },
-}
+  unreadable: ['unreadableTitle', 'unreadableBody'],
+  'newer-version': ['newerTitle', 'newerBody'],
+  crash: ['crashTitle', 'crashBody'],
+} as const
 
 export function RecoveryScreen({
   reason,
@@ -28,31 +20,34 @@ export function RecoveryScreen({
   onReset: () => void
 }) {
   const [confirming, setConfirming] = useState(false)
+  const t = useT()
 
   return (
     <main className="mx-auto max-w-md space-y-4 px-4 py-10">
       <div>
-        <h1 className="text-xl font-medium">{TEXT[reason].title}</h1>
-        <p>{TEXT[reason].body}</p>
+        <h1 className="text-xl font-medium">{t.recovery[TEXT[reason][0]]}</h1>
+        <p>{t.recovery[TEXT[reason][1]]}</p>
       </div>
       <div className="flex flex-col gap-2">
         <button type="button" className="btn btn-primary" onClick={() => location.reload()}>
           <RotateCw aria-hidden size={18} />
-          รีโหลด
+          {t.recovery.reload}
         </button>
         <button type="button" className="btn" onClick={onExport}>
           <Download aria-hidden size={18} />
-          บันทึกข้อมูลดิบ
+          {t.recovery.exportRaw}
         </button>
       </div>
 
       <div className="section">
         {confirming ? (
           <div className="space-y-2" role="alert">
-            <p className="font-medium">ลบข้อมูลทั้งหมดในเครื่องนี้? <span className="whitespace-nowrap">ลบแล้วกู้คืนไม่ได้</span></p>
+            <p className="font-medium">
+              {t.recovery.wipeAsk} <span className="whitespace-nowrap">{t.cannotUndo}</span>
+            </p>
             <div className="flex gap-2">
               <button type="button" className="btn" onClick={onReset}>
-                ลบทั้งหมด
+                {t.recovery.wipeAll}
               </button>
               <button
                 type="button"
@@ -63,14 +58,14 @@ export function RecoveryScreen({
                   focusAfterRender('reset-app')
                 }}
               >
-                ยกเลิก
+                {t.cancel}
               </button>
             </div>
           </div>
         ) : (
           <button id="reset-app" type="button" className="btn btn-quiet -ml-3.5" onClick={() => setConfirming(true)}>
             <Trash2 aria-hidden size={18} />
-            รีเซ็ตแอป
+            {t.recovery.reset}
           </button>
         )}
       </div>

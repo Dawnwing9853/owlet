@@ -1,5 +1,6 @@
 import type { Group } from '../../domain/types'
 import { setGroup, type BillForm } from './billForm'
+import { useT } from '../../i18n'
 
 interface Props {
   form: BillForm
@@ -10,21 +11,22 @@ interface Props {
 
 /** Optional. Choosing a group brings its members into the bill. */
 export function GroupPicker({ form, groups, onChange }: Props) {
+  const t = useT()
   const chosen = form.groupId
   // A saved bill can point at a group that is archived or gone: keep showing it.
   const known = groups.find((g) => g.id === chosen)
   if (groups.length === 0 && chosen === undefined) return null
 
   const options: [string | null, string][] = [
-    [null, 'ไม่มีกลุ่ม'],
-    ...groups.map((g): [string, string] => [g.id, g.name || 'กลุ่มไม่มีชื่อ']),
-    ...(chosen !== undefined && !known ? ([[chosen, 'กลุ่มเดิม']] as [string, string][]) : []),
+    [null, t.noGroup],
+    ...groups.map((g): [string, string] => [g.id, g.name || t.untitledGroup]),
+    ...(chosen !== undefined && !known ? ([[chosen, t.groupPicker.earlier]] as [string, string][]) : []),
   ]
 
   return (
     <section className="section space-y-2" aria-labelledby="group-heading">
       <h2 id="group-heading" className="text-lg font-medium">
-        กลุ่ม <span className="text-sm font-normal">(ไม่ใส่ก็ได้)</span>
+        {t.groupPicker.label} <span className="text-sm font-normal">{t.optional}</span>
       </h2>
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="group-heading">
         {options.map(([id, label]) => {

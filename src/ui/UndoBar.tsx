@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useEffect } from 'react'
+import { useT } from '../i18n'
 
 const SHOW_MS = 8000
 
@@ -16,6 +17,7 @@ export function UndoBar({
   onUndo: () => void
   onDismiss: () => void
 }) {
+  const t = useT()
   useEffect(() => {
     const timer = window.setTimeout(onDismiss, SHOW_MS)
     return () => window.clearTimeout(timer)
@@ -29,9 +31,9 @@ export function UndoBar({
       <div className="mx-auto flex max-w-xl items-center gap-2 py-1 pl-4 pr-1">
         <p className="min-w-0 flex-1 wrap-anywhere">{message}</p>
         <button type="button" className="btn btn-quiet" onClick={onUndo}>
-          เลิกทำ
+          {t.undo}
         </button>
-        <button type="button" className="btn btn-quiet btn-icon" aria-label="ปิด" onClick={onDismiss}>
+        <button type="button" className="btn btn-quiet btn-icon" aria-label={t.close} onClick={onDismiss}>
           <X aria-hidden size={18} />
         </button>
       </div>

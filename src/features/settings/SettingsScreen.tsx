@@ -5,14 +5,11 @@ import type { SaveResult } from '../../storage/repository'
 import { Tabs } from '../../ui/Tabs'
 import { focusAfterRender } from '../../ui/focus'
 import { HistoryList, type HistoryActions } from './HistoryList'
+import { LanguageSettings } from './LanguageSettings'
 import { PaymentSettings } from './PaymentSettings'
+import { useT } from '../../i18n'
 
-export type SettingsTab = 'history' | 'payment'
-
-const TABS = [
-  ['history', 'ประวัติ'],
-  ['payment', 'พร้อมเพย์'],
-] as const
+export type SettingsTab = 'history' | 'payment' | 'language'
 
 interface Props extends HistoryActions {
   data: AppData
@@ -25,10 +22,16 @@ interface Props extends HistoryActions {
 }
 
 export function SettingsScreen({ data, tab, onTab, notice, onDismissNotice, onSetPromptPay, ...history }: Props) {
+  const t = useT()
+  const tabs = [
+    ['history', t.settings.tabHistory],
+    ['payment', t.settings.tabPayment],
+    ['language', t.settings.tabLanguage],
+  ] as const
   return (
     <div className="mx-auto w-full max-w-xl pb-6">
-      <h1 className="sr-only">ตั้งค่า</h1>
-      <Tabs label="ตั้งค่า" tabs={TABS} value={tab} panelId="settings-panel" onChange={onTab} />
+      <h1 className="sr-only">{t.settings.title}</h1>
+      <Tabs label={t.settings.title} tabs={tabs} value={tab} panelId="settings-panel" onChange={onTab} />
 
       {notice && (
         <div className="mb-3 flex items-center gap-2 rounded-xl border border-line bg-paper py-1 pl-3" role="status">
@@ -37,7 +40,7 @@ export function SettingsScreen({ data, tab, onTab, notice, onDismissNotice, onSe
           <button
             type="button"
             className="btn btn-quiet btn-icon"
-            aria-label="ปิด"
+            aria-label={t.close}
             onClick={() => {
               onDismissNotice()
               focusAfterRender(`tab-${tab}`)
@@ -51,8 +54,10 @@ export function SettingsScreen({ data, tab, onTab, notice, onDismissNotice, onSe
       <div id="settings-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === 'history' ? (
           <HistoryList data={data} {...history} />
-        ) : (
+        ) : tab === 'payment' ? (
           <PaymentSettings settings={data.settings} onSetPromptPay={onSetPromptPay} />
+        ) : (
+          <LanguageSettings />
         )}
       </div>
     </div>

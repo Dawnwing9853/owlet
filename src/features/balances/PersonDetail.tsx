@@ -11,11 +11,12 @@ import { useState } from "react";
 import { formatBaht } from "../../domain/money";
 import { openEntries, reminderText } from "../../domain/reminder";
 import type { Entry, Person } from "../../domain/types";
+import { personName, useT } from "../../i18n";
 import { PersonChip } from "../../ui/PersonChip";
 import { PromptPayQr } from "../../ui/PromptPayQr";
 import { copyText } from "../../ui/clipboard";
 import { focusAfterRender } from "../../ui/focus";
-import { formatThaiDate } from "../../ui/format";
+import { formatDate } from "../../ui/format";
 import { useExit } from "../../ui/useExit";
 import type { AppData } from "../../storage/parse";
 import { entryLabel, personEntries } from "./balances";
@@ -46,6 +47,7 @@ export function PersonDetail({
   onLoan,
   onDeleteEntry,
 }: Props) {
+  const t = useT();
   const { leaving, leave } = useExit(onClose);
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   const owedToMe = net > 0;
@@ -57,11 +59,11 @@ export function PersonDetail({
 
   async function copyReminder() {
     const text = reminderText({
-      name: person.name,
+      name: personName(person),
       amount: net,
       lines: openEntries(data.entries, "me", person.id),
       promptPayId: data.settings.myPromptPayId,
-      formatDate: formatThaiDate,
+      formatDate: formatDate,
     });
     setCopied((await copyText(text)) ? "yes" : "no");
     window.setTimeout(() => setCopied(null), 2000);
@@ -74,7 +76,7 @@ export function PersonDetail({
     >
       <button type="button" className="btn btn-quiet -ml-3" onClick={leave}>
         <ArrowLeft aria-hidden size={18} />
-        ยอดค้าง
+        {t.person.back}
       </button>
 
       <h1
@@ -88,15 +90,15 @@ export function PersonDetail({
         <div className="min-w-0 flex-1">
           <p className="text-sm">
             {net === 0
-              ? "ตอนนี้"
+              ? t.person.now
               : owedToMe
-                ? `${person.name} ติดเรา`
-                : `เราติด ${person.name}`}
+                ? t.person.owesMeLine(personName(person))
+                : t.person.iOweLine(personName(person))}
           </p>
           {net === 0 ? (
             <p className="settle flex items-center gap-2 text-xl font-medium text-paid">
               <Check aria-hidden size={22} />
-              เคลียร์แล้ว
+              {t.cleared}
             </p>
           ) : (
             // Keyed by the value, so a new amount fades in instead of jumping.
@@ -115,9 +117,9 @@ export function PersonDetail({
       </div>
       {owedToMe && !promptPayId && (
         <p className="mt-2 text-sm">
-          ใส่เลขพร้อมเพย์แล้วจะมี QR ให้สแกนตรงนี้{" "}
+          {t.person.qrHint}{" "}
           <button type="button" className="underline" onClick={onGoToSettings}>
-            ไปตั้งค่า
+            {t.person.goSettings}
           </button>
         </p>
       )}
@@ -130,13 +132,13 @@ export function PersonDetail({
             onClick={onMarkPaid}
           >
             <Check aria-hidden size={18} />
-            {owedToMe ? "จ่ายแล้ว" : "เราจ่ายแล้ว"}
+            {owedToMe ? t.paid : t.iPaid}
           </button>
         )}
         {net !== 0 && (
           <button type="button" className="btn" onClick={onRepay}>
             <HandCoins aria-hidden size={18} />
-            บันทึกคืนเงิน
+            {t.person.repay}
           </button>
         )}
         {owedToMe && (
@@ -146,31 +148,31 @@ export function PersonDetail({
             ) : (
               <Copy aria-hidden size={18} />
             )}
-            {copied === "yes" ? "คัดลอกแล้ว" : "คัดลอกข้อความทวง"}
+            {copied === "yes" ? t.person.copied : t.person.copyReminder}
           </button>
         )}
         <button type="button" className="btn" onClick={onLoan}>
           <Plus aria-hidden size={18} />
-          บันทึกยืมเงิน
+          {t.balances.addLoan}
         </button>
       </div>
       <p className="sr-only" role="status">
         {copied === "yes"
-          ? "คัดลอกข้อความทวงแล้ว"
+          ? t.person.reminderCopied
           : copied === "no"
-            ? "คัดลอกไม่ได้"
+            ? t.person.copyFailed
             : ""}
       </p>
       {copied === "no" && (
         <p className="attention mt-2 text-sm" aria-hidden>
           <TriangleAlert size={16} />
-          <span>คัดลอกไม่ได้ ลองใหม่อีกที</span>
+          <span>{t.person.copyFailedRetry}</span>
         </p>
       )}
 
       {showGroups && (
         <>
-          <h2 className="section mt-6 text-lg font-medium">แยกตามกลุ่ม</h2>
+          <h2 className="section mt-6 text-lg font-medium">{t.person.byGroup}</h2>
           <ul>
             {byGroup.map(({ group, net: groupNet }) => (
               <li
@@ -178,11 +180,11 @@ export function PersonDetail({
                 className="flex items-center gap-3 border-b border-line py-2"
               >
                 <span className="min-w-0 flex-1 wrap-anywhere">
-                  {group ? group.name || "กลุ่มไม่มีชื่อ" : "ไม่มีกลุ่ม"}
+                  {group ? group.name || t.untitledGroup : t.noGroup}
                 </span>
                 <span className="flex-none text-right">
                   <span className="mr-1.5 text-sm font-medium">
-                    {groupNet > 0 ? "ติดเรา" : "เราติด"}
+                    {groupNet > 0 ? t.owesMe : t.iOwe}
                   </span>
                   <span className="money text-debt">
                     {formatBaht(Math.abs(groupNet))}
@@ -194,12 +196,12 @@ export function PersonDetail({
         </>
       )}
 
-      <h2 className="section mt-6 text-lg font-medium">รายการ</h2>
+      <h2 className="section mt-6 text-lg font-medium">{t.person.entries}</h2>
       {rows.length === 0 ? (
-        <p className="py-3">ยังไม่มีรายการระหว่างเรากับ {person.name}</p>
+        <p className="py-3">{t.person.noEntries(personName(person))}</p>
       ) : (
         <>
-          <p className="text-sm">+ คือ {person.name} ติดเรา เพิ่ม, − คือลด</p>
+          <p className="text-sm">{t.person.legend(personName(person))}</p>
           <ul>
             {rows.map(({ entry, change }) => (
               <EntryRow
@@ -228,6 +230,7 @@ function EntryRow({
   change: number;
   onDelete: (entry: Entry) => boolean;
 }) {
+  const t = useT();
   const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState(false);
   // Bills are fixed or deleted from their receipt in ตั้งค่า.
@@ -238,7 +241,7 @@ function EntryRow({
       <div className="flex items-center gap-3">
         <span className="min-w-0 flex-1">
           <span className="block font-medium wrap-anywhere">{label}</span>
-          <span className="block text-sm">{formatThaiDate(entry.date)}</span>
+          <span className="block text-sm">{formatDate(entry.date)}</span>
         </span>
         <span className="money">
           {change > 0 ? "+" : ""}
@@ -250,7 +253,7 @@ function EntryRow({
             id={`delete-entry-${entry.id}`}
             type="button"
             className="btn btn-quiet btn-icon"
-            aria-label={`ลบ ${label}`}
+            aria-label={t.person.deleteAria(label)}
             onClick={() => setAsking(true)}
           >
             <Trash2 aria-hidden size={18} />
@@ -263,9 +266,9 @@ function EntryRow({
           role="alert"
         >
           <p className="wrap-anywhere">
-            ลบ “{label}”{" "}
-            <span className="money">{formatBaht(Math.abs(change))}</span>?
-            ยอดค้างจะเปลี่ยน ลบแล้วกู้คืนไม่ได้
+            {t.person.deleteAsk(label)}{" "}
+            <span className="money">{formatBaht(Math.abs(change))}</span>?{" "}
+            {t.person.balancesWillChange} {t.cannotUndo}
           </p>
           <div className="mt-2 flex gap-2">
             <button
@@ -275,7 +278,7 @@ function EntryRow({
                 if (!onDelete(entry)) setFailed(true);
               }}
             >
-              ลบ
+              {t.delete}
             </button>
             <button
               type="button"
@@ -286,13 +289,13 @@ function EntryRow({
                 focusAfterRender(`delete-entry-${entry.id}`);
               }}
             >
-              ยกเลิก
+              {t.cancel}
             </button>
           </div>
           {failed && (
             <p className="attention mt-2 text-sm" role="alert">
               <TriangleAlert aria-hidden size={16} />
-              <span>ลบไม่ได้ ลองใหม่อีกที</span>
+              <span>{t.deleteFailed}</span>
             </p>
           )}
         </div>

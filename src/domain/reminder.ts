@@ -3,6 +3,7 @@
 import { entryDebts } from './ledger'
 import { formatBaht } from './money'
 import type { Entry, PersonId, Satang } from './types'
+import { msg } from '../i18n'
 
 export interface OpenEntry {
   entry: Entry
@@ -76,11 +77,11 @@ export interface ReminderInput {
 function label(entry: Entry): string {
   switch (entry.kind) {
     case 'bill':
-      return entry.title.trim() || 'บิล'
+      return entry.title.trim() || msg().billWord
     case 'loan':
-      return entry.note?.trim() ? `ยืม ${entry.note.trim()}` : 'ยืมเงิน'
+      return entry.note?.trim() ? msg().entries.loan(entry.note.trim()) : msg().entries.loanPlain
     case 'repay':
-      return 'คืนแล้ว'
+      return msg().entries.repaidShort
   }
 }
 
@@ -89,8 +90,8 @@ export function reminderText({ name, amount, lines, promptPayId, formatDate }: R
   // With simplified groups the plain amounts can differ from the total shown.
   const shown = lines.reduce((sum, l) => sum + l.open, 0) === amount ? lines : []
   return [
-    `${name} ค้างเรา ${formatBaht(amount)} นะ`,
+    msg().reminder.owes(name, formatBaht(amount)),
     ...shown.map(({ entry, open }) => `- ${label(entry)} ${formatDate(entry.date)} ${formatBaht(open)}`),
-    ...(promptPayId ? [`โอนพร้อมเพย์ ${promptPayId} ได้เลย`] : []),
+    ...(promptPayId ? [msg().reminder.promptPay(promptPayId)] : []),
   ].join('\n')
 }

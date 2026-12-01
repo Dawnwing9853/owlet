@@ -2,7 +2,7 @@ import { ChevronDown, CircleCheck, TriangleAlert } from 'lucide-react'
 import { formatBaht, parseBaht } from '../../domain/money'
 import type { BillBreakdown } from '../../domain/split'
 import type { Person } from '../../domain/types'
-import { ME_ID } from '../../storage/schema'
+import { personName, useT } from '../../i18n'
 import { MoneyInput } from '../../ui/MoneyInput'
 import { PersonChip, PersonToggle } from '../../ui/PersonChip'
 import {
@@ -35,15 +35,16 @@ interface Props {
 }
 
 export function ShareStep(props: Props) {
+  const t = useT()
   const { form, people, selected, onSelect } = props
   const rows = form.items.filter((row) => !isBlankRow(row))
 
   if (rows.length === 0) {
     return (
       <div className="space-y-3 py-4">
-        <p>ยังไม่มีรายการ พิมพ์รายการก่อน แล้วค่อยมาเลือกคนหาร</p>
+        <p>{t.share.noItems}</p>
         <button type="button" className="btn" onClick={props.onGoToItems}>
-          ไปพิมพ์รายการ
+          {t.share.goToItems}
         </button>
       </div>
     )
@@ -53,11 +54,12 @@ export function ShareStep(props: Props) {
     <div className="space-y-5">
       <section className="space-y-2" aria-labelledby="share-heading">
         <h2 id="share-heading" className="text-lg font-medium">
-          ใครหารอะไร
+          {t.share.heading}
         </h2>
         <p className="text-sm text-pretty">
-          แตะรายการเพื่อเลือกคน หรือติ๊กหลายรายการแล้ว<span className="whitespace-nowrap">เลือกพร้อมกัน</span>
-          {people.length < 2 && ' ถ้ายังไม่ได้เพิ่มเพื่อน ให้เพิ่มในแท็บรายการ'}
+          {t.share.tapHint}
+          <span className="whitespace-nowrap">{t.share.tapHintNoWrap}</span>
+          {people.length < 2 && t.share.addFriendsHint}
         </p>
         <ul>
           {rows.map((row) => (
@@ -65,7 +67,7 @@ export function ShareStep(props: Props) {
               key={row.id}
               {...props}
               row={row}
-              name={row.name.trim() || `รายการ ${form.items.indexOf(row) + 1}`}
+              name={row.name.trim() || t.itemN(form.items.indexOf(row) + 1)}
               ticked={selected.includes(row.id)}
               onTick={(ticked) =>
                 onSelect(ticked ? [...selected, row.id] : selected.filter((id) => id !== row.id))
@@ -91,6 +93,7 @@ function ShareRow({
   openRow,
   onOpenRow,
 }: Props & { row: ItemRow; name: string; ticked: boolean; onTick: (ticked: boolean) => void }) {
+  const t = useT()
   const open = openRow === row.id
   const price = parseBaht(row.priceText)
   const summary = sharerSummary(row.sharedBy, form.peopleIds)
@@ -108,7 +111,7 @@ function ShareRow({
             checked={ticked}
             onChange={(event) => onTick(event.target.checked)}
           />
-          <span className="sr-only">ติ๊ก {name}</span>
+          <span className="sr-only">{t.share.tick(name)}</span>
         </label>
         <button
           type="button"
@@ -121,7 +124,7 @@ function ShareRow({
             <span className="min-w-0 wrap-anywhere">{name}</span>
             <span className="flex flex-none items-center gap-1.5">
               {price === null ? (
-                <span className="text-sm text-gold-text">ราคายังไม่ถูก</span>
+                <span className="text-sm text-gold-text">{t.share.badPrice}</span>
               ) : (
                 <span className="money">{formatBaht(price)}</span>
               )}
@@ -136,7 +139,7 @@ function ShareRow({
           ) : (
             <span className="block text-sm">
               {summary.text}
-              {row.followsPeople && ' · ตามคนในบิล'}
+              {row.followsPeople && t.share.followsPeople}
             </span>
           )}
           {!open && summary.kind === 'some' && (
@@ -164,10 +167,10 @@ function ShareRow({
           </div>
           <div className="flex gap-2">
             <button type="button" className="btn" onClick={() => onChange(setSharers(form, [row.id], form.peopleIds))}>
-              ทุกคน
+              {t.everyone}
             </button>
             <button type="button" className="btn btn-quiet" onClick={() => onChange(setSharers(form, [row.id], []))}>
-              ล้าง
+              {t.share.clear}
             </button>
           </div>
         </div>
@@ -177,6 +180,7 @@ function ShareRow({
 }
 
 function Payers({ form, breakdown, people, onChange, showErrors }: Props) {
+  const t = useT()
   const total = breakdown.totals.total
   const mismatch = breakdown.issues.find((issue) => issue.type === 'payer-mismatch')
   const badPayment = breakdown.issues.some((issue) => issue.type === 'invalid-payment')
@@ -184,14 +188,14 @@ function Payers({ form, breakdown, people, onChange, showErrors }: Props) {
   return (
     <section id="payers" tabIndex={-1} className="section space-y-3" aria-labelledby="payers-heading">
       <h2 id="payers-heading" className="text-lg font-medium">
-        ใครจ่าย
+        {t.share.whoPaid}
       </h2>
 
       <div className="flex flex-wrap gap-x-5" role="radiogroup" aria-labelledby="payers-heading">
         {(
           [
-            ['me', 'เราจ่ายหมด'],
-            ['many', 'หลายคนจ่าย หรือคนอื่นจ่าย'],
+            ['me', t.share.iPaidAll],
+            ['many', t.share.manyPaid],
           ] as const
         ).map(([mode, label]) => (
           <label key={mode} className="flex min-h-11 items-center gap-2">
@@ -209,7 +213,7 @@ function Payers({ form, breakdown, people, onChange, showErrors }: Props) {
 
       {form.payerMode === 'me' ? (
         <p className="flex items-baseline justify-between gap-3">
-          <span>เราจ่าย</span>
+          <span>{t.share.iPaid}</span>
           <span className="money">{formatBaht(total)}</span>
         </p>
       ) : (
@@ -225,8 +229,8 @@ function Payers({ form, breakdown, people, onChange, showErrors }: Props) {
                   <div className="contents [&>input]:w-32">
                     <MoneyInput
                       id={`paid-${person.id}`}
-                      aria-label={`${person.id === ME_ID ? 'เรา' : person.name} จ่ายไปเท่าไร`}
-                      placeholder="ไม่ได้จ่าย"
+                      aria-label={t.share.paidAria(personName(person))}
+                      placeholder={t.share.notPaid}
                       value={text}
                       error={amountError(text)}
                       showError={showErrors}
@@ -244,7 +248,7 @@ function Payers({ form, breakdown, people, onChange, showErrors }: Props) {
               <p className="attention">
                 <TriangleAlert aria-hidden size={16} />
                 <span>
-                  {mismatch.difference > 0 ? 'ยังขาด ' : 'เกินมา '}
+                  {mismatch.difference > 0 ? t.share.short : t.share.over}
                   <span className="money">{formatBaht(Math.abs(mismatch.difference))}</span>
                 </span>
               </p>
@@ -252,7 +256,7 @@ function Payers({ form, breakdown, people, onChange, showErrors }: Props) {
               !badPayment && (
                 <p className="flex items-center gap-1.5">
                   <CircleCheck aria-hidden size={18} />
-                  ยอดคนจ่ายครบพอดี
+                  {t.share.balanced}
                 </p>
               )
             )}

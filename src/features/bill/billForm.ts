@@ -5,6 +5,7 @@ import { computeBill, type BillBreakdown, type BillDraft, type BillIssue } from 
 import type { Bill, PersonId, Satang } from '../../domain/types'
 import type { BillInput } from '../../storage/repository'
 import { ME_ID } from '../../storage/schema'
+import { msg } from '../../i18n'
 
 export interface ItemRow {
   id: string
@@ -34,7 +35,6 @@ export interface BillForm {
   payerTexts: Record<PersonId, string>
 }
 
-export const WHOLE_BILL_NAME = 'หารเท่าทั้งบิล'
 const DEFAULT_SERVICE_PCT = '10'
 
 const blankRow = (id: string): ItemRow => ({ id, name: '', priceText: '', sharedBy: [] })
@@ -72,12 +72,12 @@ const optionalAmount = (text: string): Satang => (text.trim() === '' ? 0 : (pars
 
 export function priceError(row: ItemRow): string | null {
   if (isBlankRow(row)) return null
-  if (row.priceText.trim() === '') return 'ยังไม่ได้ใส่ราคา'
-  return parseBaht(row.priceText) === null ? 'ใส่ตัวเลข เช่น 1500 หรือ 0.50' : null
+  if (row.priceText.trim() === '') return msg().problem.priceMissing
+  return parseBaht(row.priceText) === null ? msg().numberHint('1500') : null
 }
 
 export function amountError(text: string): string | null {
-  return Number.isNaN(optionalAmount(text)) ? 'ใส่ตัวเลข เช่น 1500 หรือ 0.50' : null
+  return Number.isNaN(optionalAmount(text)) ? msg().numberHint('1500') : null
 }
 
 /** The bill as the domain sees it, plus the live calculation. */
@@ -132,33 +132,34 @@ export function firstProblem(
     totalIncomplete,
     ...(rowId === undefined ? {} : { rowId }),
   })
+  const t = msg().problem
   const has = (type: BillIssue['type']) => breakdown.issues.some((issue) => issue.type === type)
 
-  if (!isCalendarDate(form.date)) return at('items', 'ใส่วันที่ก่อน')
-  if (has('no-items')) return at('items', 'ใส่รายการก่อน')
+  if (!isCalendarDate(form.date)) return at('items', t.enterDate)
+  if (has('no-items')) return at('items', t.addItems)
 
   const filled = form.items.filter((row) => !isBlankRow(row))
   const missing = filled.filter((row) => row.priceText.trim() === '')
   if (missing.length > 0) {
-    return at('items', `ยังไม่ได้ใส่ราคา ${missing.length} รายการ · ยอดยังไม่รวม`, true, missing[0]!.id)
+    return at('items', t.missingPrices(missing.length), true, missing[0]!.id)
   }
   const unreadable = filled.filter((row) => parseBaht(row.priceText) === null)
   if (unreadable.length > 0) {
-    return at('items', `ราคาผิด ${unreadable.length} รายการ · ยอดยังไม่รวม`, true, unreadable[0]!.id)
+    return at('items', t.badPrices(unreadable.length), true, unreadable[0]!.id)
   }
-  if (has('invalid-service-pct')) return at('items', '% เซอร์วิสพิมพ์ผิด · ยอดยังไม่รวม', true)
-  if (has('invalid-discount')) return at('items', 'ส่วนลดพิมพ์ผิด · ยอดยังไม่หัก', true)
-  if (has('discount-exceeds-subtotal')) return at('items', 'ส่วนลดมากกว่าค่าของ')
-  if (has('total-too-large')) return at('items', `ยอดเกิน ${formatBaht(MAX_SATANG)}`)
+  if (has('invalid-service-pct')) return at('items', t.badServicePct, true)
+  if (has('invalid-discount')) return at('items', t.badDiscount, true)
+  if (has('discount-exceeds-subtotal')) return at('items', t.discountTooBig)
+  if (has('total-too-large')) return at('items', t.totalTooLarge(formatBaht(MAX_SATANG)))
 
   const unshared = breakdown.issues.flatMap((i) => (i.type === 'unshared-item' ? [i.itemId] : []))
   if (unshared.length > 0) {
-    return at('share', `ยังไม่มีคนหาร ${unshared.length} รายการ`, false, unshared[0])
+    return at('share', t.unshared(unshared.length), false, unshared[0])
   }
   for (const issue of breakdown.issues) {
     if (issue.type === 'invalid-payment') {
       const name = nameOf(issue.personId)
-      const message = name === undefined ? 'ยอดคนจ่ายพิมพ์ผิด' : `ยอดจ่ายของ ${name} พิมพ์ผิด`
+      const message = name === undefined ? t.badPayerAnon : t.badPayer(name)
       return { ...at('share', message), personId: issue.personId }
     }
   }
@@ -167,20 +168,20 @@ export function firstProblem(
       return at(
         'share',
         issue.difference > 0
-          ? `คนจ่ายยังขาด ${formatBaht(issue.difference)}`
-          : `คนจ่ายเกินมา ${formatBaht(-issue.difference)}`,
+          ? t.payersShort(formatBaht(issue.difference))
+          : t.payersOver(formatBaht(-issue.difference)),
       )
     }
   }
-  return breakdown.issues.length > 0 ? at('items', 'บิลนี้ยังบันทึกไม่ได้') : null
+  return breakdown.issues.length > 0 ? at('items', t.cannotSave) : null
 }
 
 export function sharerSummary(sharedBy: readonly PersonId[], peopleIds: readonly PersonId[]) {
-  if (sharedBy.length === 0) return { kind: 'none', text: 'ยังไม่มีคนหาร' } as const
+  if (sharedBy.length === 0) return { kind: 'none', text: msg().problem.nobodyShares } as const
   const everyone = sharedBy.length === peopleIds.length && peopleIds.every((id) => sharedBy.includes(id))
   return everyone
-    ? ({ kind: 'all', text: `ทุกคน (${peopleIds.length})` } as const)
-    : ({ kind: 'some', text: `${sharedBy.length} จาก ${peopleIds.length} คน` } as const)
+    ? ({ kind: 'all', text: msg().problem.everyone(peopleIds.length) } as const)
+    : ({ kind: 'some', text: msg().problem.some(sharedBy.length, peopleIds.length) } as const)
 }
 
 // ---- changes
@@ -207,7 +208,7 @@ export function removeRow(form: BillForm, rowId: string, spareId: string): BillF
 export function splitWholeBill(form: BillForm, rowId: string): BillForm {
   const row: ItemRow = {
     id: rowId,
-    name: WHOLE_BILL_NAME,
+    name: msg().bill.wholeBillName,
     priceText: '',
     sharedBy: [...form.peopleIds],
     followsPeople: true,
