@@ -239,7 +239,7 @@ Save each report as `docs/reports/phase-N.md` with screenshots in `docs/screensh
   - No shortcuts on the payers side. Outside this spec: ask the owner before building.
   - Small: adding a duplicate name on หารบิล is not warned about; nothing says a half-typed bill was set aside; ใครหาร has no "next" button; "หารเท่าทั้งบิล" reads oddly as an item name.
   - The pinned bar on หารบิล covers 19–26% of the screen normally, 43–60% in landscape (740x360) and 50–78% at 200% text. Content can still be scrolled to.
-- DESIGN.md: its descriptive wording (e.g. "The receipt you can check") was written by the agent; confirm it with the owner.
+- DESIGN.md: its descriptive wording (e.g. "The receipt you can check") was written by the agent; the owner confirmed it as it is on 2026-12-01.
 
 ## Non-goals (don't build)
 Accounts/login, backend, multi-user sync, multiple currencies, receipt OCR, notifications, percentage/share-based splits.
@@ -305,3 +305,4 @@ Accounts/login, backend, multi-user sync, multiple currencies, receipt OCR, noti
 | 2026-12-01 | A bill cleared only by money going the other way reads "หักกันแล้ว", not "จ่ายแล้ว". | Owner agreed at the P3 review: nobody transferred anything, so "paid" misled. |
 | 2026-12-01 | Every open amount (ติดเรา and เราติด) uses debt rust; the words say the direction. | Owner choice at the P3 review. |
 | 2026-12-01 | `npx impeccable@4.11.1 detect` on `src/` and on the built app: 0 findings except `cream-palette` on the page background (already pinned by the owner); `#000` in the receipt's torn-edge mask added to the ignore list with a reason. | Owner approved running the Impeccable checks on P3 and P4. |
+| 2026-12-01 | The wording in DESIGN.md (Creative North Star "The receipt you can check", the Overview and the named rules) stays as written. | Owner confirmed it as it is. |
