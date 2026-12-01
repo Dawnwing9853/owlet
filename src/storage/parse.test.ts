@@ -10,7 +10,7 @@ import {
 } from '../domain/ledger'
 import { monthSummary } from '../domain/summary'
 import { MONTHS, PEOPLE, entries, groups } from '../domain/testing/arbitraries'
-import { describeQuarantined, quarantineNotice } from './messages'
+import { describeQuarantined, describeQuarantinedOn, quarantineNotice } from './messages'
 import { migrate } from './migrations'
 import { emptyData, parseStore, type AppData, type ParseResult } from './parse'
 import { SCHEMA_VERSION } from './schema'
@@ -46,6 +46,15 @@ function deriveEverything(data: AppData) {
   for (const month of MONTHS) monthSummary(data.entries, data.groups, 'me', month)
 }
 
+describe('limits that are still fine', () => {
+  it('loads a bill of exactly ฿999,999,999.99 with a service charge of 12.5%', () => {
+    const edge = { ...goodBill, id: 'edge', servicePct: 12.5, payers: { me: 99_999_999_999 }, owed: { me: 99_999_999_999 } }
+    const result = ok(parseStore(store([edge])))
+    expect(result.quarantine).toEqual([])
+    expect(result.data.entries).toHaveLength(1)
+  })
+})
+
 describe('a corrupted bill', () => {
   it.each([
     ['payers and owed differ', { payers: { me: 9999 } }, 'unbalanced', 'ยอดคนจ่ายกับยอดที่หารไม่เท่ากัน'],
@@ -54,6 +63,8 @@ describe('a corrupted bill', () => {
     ['a negative amount', { owed: { me: -5000, p1: 15000 } }, 'amount', 'จำนวนเงินผิด'],
     ['a fraction of a satang', { owed: { me: 5000.5, p1: 4999.5 } }, 'amount', 'จำนวนเงินผิด'],
     ['an amount over the limit', { discount: 1e12 }, 'amount', 'จำนวนเงินผิด'],
+    ['a bill total over ฿999,999,999.99', { payers: { me: 99_999_999_999, p1: 1 }, owed: { me: 99_999_999_999, p1: 1 } }, 'amount', 'จำนวนเงินผิด'],
+    ['a service charge with 3 decimals', { servicePct: 10.005 }, 'amount', 'จำนวนเงินผิด'],
     ['money stored as text', { payers: { me: '100' } }, 'shape', 'ข้อมูลไม่ครบหรือผิดรูปแบบ'],
     ['a missing field', { owed: undefined }, 'shape', 'ข้อมูลไม่ครบหรือผิดรูปแบบ'],
   ])('with %s is set aside with a Thai message, and the rest loads', (_, broken, problem, message) => {
@@ -63,6 +74,7 @@ describe('a corrupted bill', () => {
     expect(result.quarantine).toEqual([{ collection: 'entries', raw: bad, problems: [problem] }])
     expect(describeQuarantined(result.quarantine[0]!)).toContain('บิล “ชาบู”')
     expect(describeQuarantined(result.quarantine[0]!)).toContain(message)
+    expect(describeQuarantinedOn(result.quarantine[0]!, (date) => `<${date}>`)).toContain('<')
     expect(() => deriveEverything(result.data)).not.toThrow()
   })
 

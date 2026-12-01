@@ -28,6 +28,10 @@ export function quarantineNotice(
 /** One line naming the record and what is wrong with it. */
 export const describeQuarantined = (record: Quarantined): string => describeRecord(record)
 
+/** The same, with the date written the way the screen writes dates. */
+export const describeQuarantinedOn = (record: Quarantined, formatDate: (date: string) => string): string =>
+  describeRecord(record, formatDate)
+
 function describeRecord(
   { collection, raw, problems }: Quarantined,
   formatDate: (date: string) => string = (date) => date,

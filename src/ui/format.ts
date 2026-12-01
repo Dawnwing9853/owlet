@@ -18,3 +18,17 @@ export function formatDate(date: string): string {
   const [year, month, day] = date.split('-').map(Number)
   return formatter.format(new Date(year!, month! - 1, day))
 }
+
+const monthFormatters = new Map<string, Intl.DateTimeFormat>()
+
+/** `2026-12` → `ธันวาคม 2026` in Thai, `December 2026` in English. Anything else comes back unchanged. */
+export function formatMonth(month: string): string {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return month
+  const locale = dateLocale()
+  let formatter = monthFormatters.get(locale)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' })
+    monthFormatters.set(locale, formatter)
+  }
+  return formatter.format(new Date(Number(month.slice(0, 4)), Number(month.slice(5)) - 1, 1))
+}

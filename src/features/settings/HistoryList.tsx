@@ -7,6 +7,7 @@ import { formatDate } from '../../ui/format'
 import { focusAfterRender } from '../../ui/focus'
 import { changeBetween } from '../../domain/reminder'
 import { Receipt } from '../../ui/Receipt'
+import { ShareBar } from './ShareBar'
 import { billHistory, billTotal, savedReceipt } from './history'
 import type { AppData } from '../../storage/parse'
 import { useT } from '../../i18n'
@@ -214,17 +215,22 @@ function OpenBill({
     const owed = changeBetween(bill, ME_ID, person.id)
     if (owed > 0) owedToMe[person.id] = owed
   }
+  const receipt = (qrSize?: number) => (
+    <Receipt
+      title={bill.title}
+      date={bill.date}
+      draft={bill}
+      breakdown={breakdown}
+      people={listed}
+      summaryOnly={summaryOnly}
+      pay={promptPayId ? { promptPayId, owedToMe } : undefined}
+      qrSize={qrSize}
+    />
+  )
   return (
-    <div id={panelId} className="pb-3 drop-shadow-sm">
-      <Receipt
-        title={bill.title}
-        date={bill.date}
-        draft={bill}
-        breakdown={breakdown}
-        people={listed}
-        summaryOnly={summaryOnly}
-        pay={promptPayId ? { promptPayId, owedToMe } : undefined}
-      />
+    <div id={panelId}>
+      <div className="pb-3 drop-shadow-sm">{receipt()}</div>
+      <ShareBar bill={bill} people={listed} promptPayId={promptPayId} receipt={receipt} />
     </div>
   )
 }

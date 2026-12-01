@@ -1,12 +1,13 @@
-import { ReceiptText, Settings, Users, Wallet } from 'lucide-react'
+import { ChartColumn, ReceiptText, Settings, Users, Wallet } from 'lucide-react'
 import { useT } from '../i18n'
 
-export type View = 'balances' | 'bill' | 'groups' | 'settings'
+export type View = 'balances' | 'bill' | 'groups' | 'summary' | 'settings'
 
 const ITEMS = [
   ['balances', Wallet],
   ['bill', ReceiptText],
   ['groups', Users],
+  ['summary', ChartColumn],
   ['settings', Settings],
 ] as const
 

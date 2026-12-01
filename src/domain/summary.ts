@@ -59,3 +59,14 @@ export function monthSummary(
       .filter((g) => g.myShare || g.cashOut || g.lent || g.repaidToMe),
   }
 }
+
+/** The month before or after `month` (`YYYY-MM`). `delta` is a whole number of months. */
+export function shiftMonth(month: string, delta: number): string {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new RangeError(`invalid month: ${month}`)
+  const index = Number(month.slice(0, 4)) * 12 + (Number(month.slice(5)) - 1) + delta
+  const year = Math.floor(index / 12)
+  return `${String(year).padStart(4, '0')}-${String((index % 12) + 1).padStart(2, '0')}`
+}
+
+/** True when there is nothing to show for the month. */
+export const isEmptyMonth = (summary: MonthSummary): boolean => summary.byGroup.length === 0
