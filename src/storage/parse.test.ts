@@ -164,13 +164,20 @@ describe('other damaged records', () => {
     ])
   })
 
-  it('sets aside a damaged QR image on its own', () => {
-    const settings = { schemaVersion: SCHEMA_VERSION, myQrImage: 'javascript:alert(1)', myPromptPayId: '0801234567' }
+  it('sets aside a damaged PromptPay ID on its own', () => {
+    const settings = { schemaVersion: SCHEMA_VERSION, myPromptPayId: '123', lastBackupAt: 5 }
     const result = ok(parseStore(store([], { settings })))
-    expect(result.data.settings).toEqual({ schemaVersion: SCHEMA_VERSION, myPromptPayId: '0801234567' })
+    expect(result.data.settings).toEqual({ schemaVersion: SCHEMA_VERSION, lastBackupAt: 5 })
     expect(result.quarantine).toEqual([
-      { collection: 'settings', raw: { myQrImage: 'javascript:alert(1)' }, problems: ['shape'] },
+      { collection: 'settings', raw: { myPromptPayId: '123' }, problems: ['promptpay'] },
     ])
+  })
+
+  it('drops a picture saved by an earlier version, quietly', () => {
+    const settings = { schemaVersion: SCHEMA_VERSION, myQrImage: 'data:image/png;base64,iVBORw0KGgo=' }
+    const result = ok(parseStore(store([], { settings })))
+    expect(result.data.settings).toEqual({ schemaVersion: SCHEMA_VERSION })
+    expect(result.quarantine).toEqual([])
   })
 
   it('drops settings fields it does not know, as before', () => {

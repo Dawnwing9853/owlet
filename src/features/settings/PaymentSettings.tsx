@@ -1,23 +1,19 @@
-import { ImagePlus, Trash2, TriangleAlert } from 'lucide-react'
-import { useRef, useState, type FormEvent } from 'react'
+import { TriangleAlert } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
 import type { Settings } from '../../domain/types'
 import type { SaveResult } from '../../storage/repository'
-import { shrinkQrImage } from './qrImage'
+import { PromptPayQr } from '../../ui/PromptPayQr'
 
 interface Props {
   settings: Settings
   onSetPromptPay: (id: string | null) => SaveResult<Settings>
-  onSetQr: (dataUrl: string | null) => SaveResult<Settings>
 }
 
-/** พร้อมเพย์ของเรา: the number for the reminder text, and my own bank QR to show. */
-export function PaymentSettings({ settings, onSetPromptPay, onSetQr }: Props) {
+/** พร้อมเพย์ของเรา: the number that the QR codes and the reminder text are made from. */
+export function PaymentSettings({ settings, onSetPromptPay }: Props) {
   const [text, setText] = useState(settings.myPromptPayId ?? '')
   const [idError, setIdError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
-  const [qrError, setQrError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const file = useRef<HTMLInputElement>(null)
 
   function saveId(event: FormEvent) {
     event.preventDefault()
@@ -31,23 +27,13 @@ export function PaymentSettings({ settings, onSetPromptPay, onSetQr }: Props) {
     )
   }
 
-  async function pick(picked: File | undefined) {
-    if (!picked) return
-    setBusy(true)
-    setQrError(null)
-    const url = await shrinkQrImage(picked)
-    setBusy(false)
-    if (url === null) return setQrError('ใช้รูปนี้ไม่ได้ ลองรูปที่เห็น QR ชัดๆ จากแอปธนาคาร')
-    if (!onSetQr(url).ok) setQrError('บันทึกรูปไม่ได้ พื้นที่ในเครื่องอาจเต็ม')
-  }
-
   return (
     <div className="space-y-8">
       <form className="space-y-2" onSubmit={saveId}>
         <label htmlFor="promptpay-id" className="block font-medium">
           เลขพร้อมเพย์ของเรา
         </label>
-        <p className="text-sm">ไม่ใส่ก็ได้ ใช้ในข้อความทวงเงินเท่านั้น</p>
+        <p className="text-sm">ใช้สร้าง QR รับเงินกับข้อความทวงเงิน ใส่เบอร์โทรที่ผูกกับพร้อมเพย์ได้เลย</p>
         <input
           id="promptpay-id"
           className="field money"
@@ -80,59 +66,17 @@ export function PaymentSettings({ settings, onSetPromptPay, onSetQr }: Props) {
         </div>
       </form>
 
-      <section className="space-y-2" aria-labelledby="qr-heading">
-        <h2 id="qr-heading" className="font-medium">
-          รูป QR ของเรา
-        </h2>
-        <p className="text-sm text-pretty">
-          แคปรูป QR รับเงินจากแอปธนาคาร แล้วเพิ่มตรงนี้ ตอนทวงเงินแอปจะเปิดรูปนี้พร้อมยอดให้ รูปเก็บในเครื่องนี้เท่านั้น
-        </p>
-        {settings.myQrImage ? (
-          <img
-            src={settings.myQrImage}
-            alt="QR พร้อมเพย์ของเรา"
-            className="w-full max-w-64 rounded-xl border border-line bg-paper"
-          />
-        ) : (
-          <p>ยังไม่มีรูป</p>
-        )}
-        <input
-          ref={file}
-          type="file"
-          accept="image/*"
-          className="sr-only"
-          tabIndex={-1}
-          aria-hidden
-          onChange={(event) => {
-            void pick(event.target.files?.[0])
-            event.target.value = ''
-          }}
-        />
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn" disabled={busy} onClick={() => file.current?.click()}>
-            <ImagePlus aria-hidden size={18} />
-            {busy ? 'กำลังเตรียมรูป…' : settings.myQrImage ? 'เปลี่ยนรูป' : 'เพิ่มรูป QR'}
-          </button>
-          {settings.myQrImage && (
-            <button
-              type="button"
-              className="btn btn-quiet"
-              onClick={() => {
-                if (!onSetQr(null).ok) setQrError('เอารูปออกไม่ได้ ลองใหม่อีกที')
-              }}
-            >
-              <Trash2 aria-hidden size={18} />
-              เอารูปออก
-            </button>
-          )}
-        </div>
-        {qrError && (
-          <p className="attention text-sm" role="alert">
-            <TriangleAlert aria-hidden size={16} />
-            <span>{qrError}</span>
+      {settings.myPromptPayId && (
+        <section className="space-y-2" aria-labelledby="qr-heading">
+          <h2 id="qr-heading" className="font-medium">
+            QR ที่เพื่อนจะเห็น
+          </h2>
+          <p className="text-sm text-pretty">
+            แอปสร้างให้จากเลขนี้ในเครื่องเลย ไม่ส่งเลขออกไปไหน ในหน้าเพื่อนที่ติดเรา QR จะมียอดใส่ไว้ให้ สแกนแล้วแอปธนาคารขึ้นยอดเอง
           </p>
-        )}
-      </section>
+          <PromptPayQr promptPayId={settings.myPromptPayId} size={160} />
+        </section>
+      )}
     </div>
   )
 }

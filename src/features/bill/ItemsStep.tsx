@@ -1,16 +1,14 @@
-import { Plus, Split, Trash2, TriangleAlert } from 'lucide-react'
-import { useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { ChevronDown, Plus, Split, Trash2, TriangleAlert } from 'lucide-react'
+import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import { newId } from '../../storage/ids'
 import { MoneyInput } from '../../ui/MoneyInput'
 import { focusAfterRender } from '../../ui/focus'
 import {
-  QUICK_NAMES,
   addRow,
   amountError,
   isBlankRow,
   parseServicePct,
   priceError,
-  quickName,
   removeRow,
   splitWholeBill,
   updateRow,
@@ -31,7 +29,7 @@ interface Props {
 }
 
 export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, showErrors, people }: Props) {
-  const activeRow = useRef<string | undefined>(undefined)
+  const [extrasOpen, setExtrasOpen] = useState(false)
 
   function goToNext(rowId: string) {
     const next = form.items[form.items.findIndex((row) => row.id === rowId) + 1]
@@ -49,6 +47,15 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
   }
 
   const serviceError = form.serviceOn && Number.isNaN(parseServicePct(form.servicePctText))
+  // A mistake inside the folded part must never stay hidden.
+  const showExtras = extrasOpen || serviceError || (showErrors && amountError(form.discountText) !== null)
+  const extrasSummary = [
+    form.serviceOn && !serviceError && `เซอร์วิส ${form.servicePctText.trim()}%`,
+    form.vat && 'VAT 7%',
+    form.discountText.trim() !== '' && 'ส่วนลด',
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <div className="space-y-5">
@@ -98,7 +105,6 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
                 autoComplete="off"
                 enterKeyHint="next"
                 value={row.name}
-                onFocus={() => (activeRow.current = row.id)}
                 onChange={(event) => onChange(updateRow(form, row.id, { name: event.target.value }))}
                 onKeyDown={onEnter(() => onFocusLater(priceFieldId(row.id)))}
               />
@@ -113,8 +119,7 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
                   value={row.priceText}
                   error={priceError(row)}
                   showError={showErrors}
-                  onFocus={() => (activeRow.current = row.id)}
-                  onChange={(priceText) => onChange(updateRow(form, row.id, { priceText }))}
+                    onChange={(priceText) => onChange(updateRow(form, row.id, { priceText }))}
                   onKeyDown={onEnter(() => goToNext(row.id))}
                 />
               </div>
@@ -138,29 +143,7 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
           ))}
         </ol>
 
-        <div className="space-y-1.5" role="group" aria-labelledby="quick-names-label">
-          <p id="quick-names-label" className="text-sm">
-            ชื่อที่ใช้บ่อย
-          </p>
-          <div className="flex flex-wrap gap-2">
-          {QUICK_NAMES.map((name) => (
-            <button
-              key={name}
-              type="button"
-              className="btn btn-suggestion"
-              onClick={() => {
-                const result = quickName(form, name, activeRow.current, newId('i'))
-                onChange(result.form)
-                onFocusLater(priceFieldId(result.rowId))
-              }}
-            >
-              {name}
-            </button>
-          ))}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2 pt-3">
+        <div className="flex flex-wrap gap-2 pt-1">
           <button
             type="button"
             className="btn btn-action"
@@ -188,11 +171,22 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
         </div>
       </section>
 
-      <section className="section space-y-2" aria-labelledby="extras-heading">
-        <h2 id="extras-heading" className="text-lg font-medium">
-          ค่าอื่น ๆ
-        </h2>
+      <section className="section space-y-2">
+        <button
+          type="button"
+          className="btn btn-action w-full justify-between"
+          aria-expanded={showExtras}
+          aria-controls="extras-panel"
+          onClick={() => setExtrasOpen(!extrasOpen)}
+        >
+          <span className="wrap-anywhere text-left">
+            ค่าอื่น ๆ
+            {extrasSummary && <span className="font-normal"> · {extrasSummary}</span>}
+          </span>
+          <ChevronDown aria-hidden size={18} className={showExtras ? 'rotate-180' : ''} />
+        </button>
 
+        <div id="extras-panel" hidden={!showExtras} className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-x-3">
           <label className="flex min-h-11 items-center gap-3">
             <input
@@ -251,6 +245,7 @@ export function ItemsStep({ form, onChange, onUndoableChange, onFocusLater, show
               onChange={(discountText) => onChange({ ...form, discountText })}
             />
           </div>
+        </div>
         </div>
       </section>
     </div>

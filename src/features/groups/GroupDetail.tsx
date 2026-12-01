@@ -1,4 +1,4 @@
-import { ArrowLeft, Archive, ArchiveRestore, Check, Pencil, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, Archive, ArchiveRestore, Check, Pencil, Trash2, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { formatBaht } from '../../domain/money'
 import type { Entry, Group } from '../../domain/types'
@@ -19,13 +19,15 @@ interface Props {
   /** Each returns false when it could not be saved. */
   onSimplify: (simplify: boolean) => boolean
   onArchive: (archived: boolean) => boolean
+  onDelete: () => boolean
 }
 
 const amountOf = (entry: Entry) => (entry.kind === 'bill' ? billTotal(entry) : entry.amount)
 
-export function GroupDetail({ data, group, onClose, onEdit, onSimplify, onArchive }: Props) {
+export function GroupDetail({ data, group, onClose, onEdit, onSimplify, onArchive, onDelete }: Props) {
   const { leaving, leave } = useExit(onClose)
   const [asking, setAsking] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [failed, setFailed] = useState(false)
   const members = group.memberIds.flatMap((id) => data.people.find((p) => p.id === id) ?? [])
   const debts = groupDebtRows(data.entries, group, data.people)
@@ -165,6 +167,43 @@ export function GroupDetail({ data, group, onClose, onEdit, onSimplify, onArchiv
         <button id="group-archive" type="button" className="btn mt-2" onClick={() => setAsking(true)}>
           <Archive aria-hidden size={18} />
           เก็บกลุ่มนี้
+        </button>
+      )}
+
+      <h2 className="section mt-6 text-lg font-medium">ลบกลุ่ม</h2>
+      {deleting ? (
+        <div className="mt-2 rounded-xl border-2 border-gold-text bg-paper p-3" role="alert">
+          <p className="wrap-anywhere">
+            ลบกลุ่ม “{group.name}”? บิล ยืม คืนในกลุ่ม ({entries.length} รายการ) ไม่หาย ย้ายไปเป็น “ไม่มีกลุ่ม” ลบแล้วกู้กลุ่มคืนไม่ได้
+            {simplified && !settled && ' กลุ่มนี้เปิดลดจำนวนการโอนอยู่ ลบแล้วใครติดใครจะกลับเป็นตามบิลจริง ยอดรวมของแต่ละคนเท่าเดิม'}
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                if (run(onDelete())) onClose()
+              }}
+            >
+              ลบกลุ่ม
+            </button>
+            <button
+              type="button"
+              className="btn btn-quiet"
+              autoFocus
+              onClick={() => {
+                setDeleting(false)
+                focusAfterRender('group-delete')
+              }}
+            >
+              ยกเลิก
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button id="group-delete" type="button" className="btn mt-2" onClick={() => setDeleting(true)}>
+          <Trash2 aria-hidden size={18} />
+          ลบกลุ่มนี้
         </button>
       )}
     </section>

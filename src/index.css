@@ -389,6 +389,41 @@ dialog.sheet::backdrop {
   background: rgb(43 29 20 / 55%);
 }
 
+dialog.sheet {
+  transition: transform var(--dur-out) var(--ease-out);
+}
+
+/* The header is the handle: drag it down to close. */
+.sheet-head {
+  touch-action: none;
+  cursor: grab;
+}
+
+.sheet-grip {
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: -4px auto 8px;
+  border-radius: 10px;
+  background: var(--color-line);
+}
+
+.sheet-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -8px 0 0;
+  border-radius: 12px;
+  color: var(--color-ink);
+}
+
+.sheet-close:active {
+  opacity: 0.6;
+}
+
 /* Arriving: the new thing comes from where it belongs. */
 @keyframes rise {
   from {

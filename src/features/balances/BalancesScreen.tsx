@@ -12,7 +12,6 @@ import { formatThaiDate } from '../../ui/format'
 import { billRows, personRows, totals, type BillRow } from './balances'
 import { LoanSheet } from './LoanSheet'
 import { PersonDetail } from './PersonDetail'
-import { QrSheet } from './QrSheet'
 import { RepaySheet } from './RepaySheet'
 
 export interface BalancesActions {
@@ -30,7 +29,7 @@ const TABS = [
   ['bills', 'รายบิล'],
 ] as const
 
-type Sheet = { kind: 'repay' | 'qr' | 'loan'; personId?: PersonId } | null
+type Sheet = { kind: 'repay' | 'loan'; personId?: PersonId } | null
 
 export function BalancesScreen({ data, active, ...actions }: { data: AppData; active: boolean } & BalancesActions) {
   const [tab, setTab] = useState<Tab>('people')
@@ -144,7 +143,7 @@ export function BalancesScreen({ data, active, ...actions }: { data: AppData; ac
           onClose={closePerson}
           onMarkPaid={() => markPersonPaid(person, netOf(person.id))}
           onRepay={() => setSheet({ kind: 'repay', personId: person.id })}
-          onQr={() => setSheet({ kind: 'qr', personId: person.id })}
+          onGoToSettings={actions.onGoToSettings}
           onLoan={() => setSheet({ kind: 'loan', personId: person.id })}
           onDeleteEntry={(entry) => {
             const result = actions.onDeleteEntries([entry.id])
@@ -209,16 +208,6 @@ export function BalancesScreen({ data, active, ...actions }: { data: AppData; ac
             const text = `${net > 0 ? `${sheetPerson.name} คืนเงิน` : `เราคืนเงิน ${sheetPerson.name}`} ${formatBaht(amount)}`
             return change(actions.onRepay(sheetPerson.id, amount), text)
           }}
-          onClose={() => setSheet(null)}
-        />
-      )}
-      {sheet?.kind === 'qr' && sheetPerson && (
-        <QrSheet
-          person={sheetPerson}
-          amount={netOf(sheetPerson.id)}
-          image={data.settings.myQrImage}
-          promptPayId={data.settings.myPromptPayId}
-          onGoToSettings={actions.onGoToSettings}
           onClose={() => setSheet(null)}
         />
       )}
