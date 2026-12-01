@@ -8,7 +8,7 @@ import { finalizeBill, type BillIssue } from '../domain/split'
 import type { Bill, Loan, Person, PersonId, Repay, Satang, Settings } from '../domain/types'
 import { newId } from './ids'
 import { emptyData, parseStore, type AppData, type Quarantined } from './parse'
-import { ME_ID, entrySchema, personSchema, problemsOf, type Problem } from './schema'
+import { ME_ID, entrySchema, isQrImage, personSchema, problemsOf, type Problem } from './schema'
 
 export const STORAGE_KEY = 'owlet:data'
 
@@ -176,6 +176,16 @@ export function createRepository(store: KeyValueStore, random: () => number = Ma
         if (!checked.success) return { ok: false, reason: 'invalid-data', problems: problemsOf(checked.error) }
         const repay = checked.data as Repay
         return { data: { ...data, entries: [...data.entries, repay] }, value: repay }
+      })
+    },
+
+    /** A `data:image/…` URL of my own bank QR. `null` removes it. */
+    setQrImage(dataUrl: string | null): SaveResult<Settings> {
+      if (dataUrl !== null && !isQrImage(dataUrl)) return { ok: false, reason: 'invalid-data', problems: ['shape'] }
+      return update<Settings>((data) => {
+        const { myQrImage: _, ...rest } = data.settings
+        const settings: Settings = dataUrl === null ? rest : { ...rest, myQrImage: dataUrl }
+        return { data: { ...data, settings }, value: settings }
       })
     },
 

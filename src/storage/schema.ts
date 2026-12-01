@@ -105,12 +105,20 @@ export const groupSchema = z.object({
   simplify: z.boolean().optional(),
 }) satisfies z.ZodType<Group>
 
+/** localStorage holds about 5 MB in all; the form shrinks pictures well below this. */
+export const MAX_QR_IMAGE_LENGTH = 400_000
+
+export function isQrImage(value: string): boolean {
+  return /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(value) && value.length <= MAX_QR_IMAGE_LENGTH
+}
+
 export const settingsSchema = z.object({
   schemaVersion: z.number().int().min(1),
   myPromptPayId: z
     .string()
     .refine((value) => parsePromptPayId(value) !== null, fail('promptpay'))
     .optional(),
+  myQrImage: z.string().refine(isQrImage, fail('shape')).optional(),
   lastBackupAt: z.number().optional(),
 }) satisfies z.ZodType<Settings>
 

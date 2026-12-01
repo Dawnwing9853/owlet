@@ -87,6 +87,8 @@ export type Entry = Bill | Loan | Repay
 
 export interface Settings {
   myPromptPayId?: string
+  /** My own bank QR, as a `data:image/…` URL. Shown as it is; the app draws no QR. */
+  myQrImage?: string
   lastBackupAt?: number
   schemaVersion: number
 }

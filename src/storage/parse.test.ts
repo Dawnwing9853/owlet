@@ -164,6 +164,15 @@ describe('other damaged records', () => {
     ])
   })
 
+  it('sets aside a damaged QR image on its own', () => {
+    const settings = { schemaVersion: SCHEMA_VERSION, myQrImage: 'javascript:alert(1)', myPromptPayId: '0801234567' }
+    const result = ok(parseStore(store([], { settings })))
+    expect(result.data.settings).toEqual({ schemaVersion: SCHEMA_VERSION, myPromptPayId: '0801234567' })
+    expect(result.quarantine).toEqual([
+      { collection: 'settings', raw: { myQrImage: 'javascript:alert(1)' }, problems: ['shape'] },
+    ])
+  })
+
   it('drops settings fields it does not know, as before', () => {
     const settings = { schemaVersion: SCHEMA_VERSION, theme: 'dark' }
     const result = ok(parseStore(store([], { settings })))

@@ -407,6 +407,25 @@ describe('loans, repayments and my PromptPay', () => {
     expect(loaded(repo).data.settings).toEqual({ schemaVersion: 1, lastBackupAt: 9 })
   })
 
+  it('stores my QR image and removes it', () => {
+    const { repo } = setup()
+    const image = 'data:image/png;base64,iVBORw0KGgo='
+    expect(repo.setQrImage(image)).toMatchObject({ ok: true })
+    expect(loaded(repo).data.settings.myQrImage).toBe(image)
+    expect(repo.setQrImage(null)).toMatchObject({ ok: true })
+    expect('myQrImage' in loaded(repo).data.settings).toBe(false)
+  })
+
+  it.each([
+    ['not a picture', 'data:text/html;base64,PGI+'],
+    ['a web address', 'https://example.com/qr.png'],
+    ['too big', `data:image/png;base64,${'A'.repeat(400_000)}`],
+  ])('refuses a QR image that is %s', (_, image) => {
+    const { repo, state } = setup()
+    expect(repo.setQrImage(image)).toEqual({ ok: false, reason: 'invalid-data', problems: ['shape'] })
+    expect(state.writes).toBe(0)
+  })
+
   it('refuses an invalid PromptPay ID without writing', () => {
     const { repo, state } = setup()
     expect(repo.setPromptPayId('1234567890123')).toEqual({ ok: false, reason: 'invalid-data', problems: ['promptpay'] })
