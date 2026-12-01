@@ -173,6 +173,14 @@ Feed this into `/impeccable init` and `/impeccable shape`. Impeccable may refine
   - The shared receipt stays black and white (thermal look) for now.
 - **Person names are at least 16px everywhere.**
 
+## Motion (P3)
+Motion says what happened and where it came from; it never makes the owner wait.
+- Three lengths: press 100 ms, arrive 220 ms, leave 150 ms (`--dur-press`, `--dur-in`, `--dur-out`); two curves, `--ease-out` for arriving and `--ease-in` for leaving. No spring or bounce, no counting-up numbers, no swipe gestures (there is always a button).
+- A press scales to 0.97 and back. Sheets rise from the bottom over a fading backdrop. A person's page slides in from the right and out to the right (the leave is timer-driven, never waits for an animation event). A changed amount fades to its new value. A person who has just cleared stays in the list with "เคลียร์แล้ว" until the owner leaves ยอดค้าง. The "เลิกทำ" bar rises above the nav and leaves after 8 seconds.
+- Only `transform` and `opacity` move. Nothing blocks a tap, and a second tap during a motion is handled at once.
+- `prefers-reduced-motion: reduce` turns all travel and fades off; presses answer with a dimmer colour instead.
+- Not animated yet: sheets and the undo bar leaving (they disappear at once).
+
 ## UI/UX workflow with skills
 Impeccable's command set changes between versions: run `/impeccable` alone first to see the list, and if a command below is missing, use the closest one and tell me.
 | When | Do |
@@ -283,3 +291,4 @@ Accounts/login, backend, multi-user sync, multiple currencies, receipt OCR, noti
 | 2026-12-01 | A repayment from a person's page only clears groups where they owe in that direction, oldest first; other groups are untouched. | Owner choice at the start of P3: ได้คืน in สรุปเดือน stays equal to money really received. |
 | 2026-12-01 | ยอดค้าง gets sub-tabs รายคน / รายบิล and one-tap "จ่ายแล้ว" buttons. จ่ายแล้ว on a bill is stored as a Repay with `billId`, so that bill shows as paid; other repayments clear the oldest open amounts first. | Owner request on the P3 brief, and owner choice (link to the bill). |
 | 2026-12-01 | No generated PromptPay QR and no `qrcode` package: I add my own bank QR image, shown with the amount under it. The payee-name check is dropped. | Owner choice on the P3 brief. |
+| 2026-12-01 | Motion rules added (see Motion): three lengths, two curves, only transform and opacity, reduced motion turns movement off. | Owner asked for motion and interaction design in P3 and approved the draft. |
