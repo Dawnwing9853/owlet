@@ -59,10 +59,37 @@ describe('planRepayment', () => {
     }
   })
 
-  it('refuses more than is owed, and says how much is', () => {
-    const entries = [loan('me', 'p1', 500, '2026-11-01')]
-    expect(plan(entries, [], 'p1', 501)).toEqual({ ok: false, reason: 'over', max: 500 })
-    expect(plan(entries, [], 'p1', 500)).toMatchObject({ ok: true })
+  it('allows paying more than is owed: the rest turns the debt around', () => {
+    const entries = [loan('me', 'p1', 20000, '2026-11-01')]
+    const result = plan(entries, [], 'p1', 25000)
+    expect(result).toEqual({ ok: true, parts: [{ fromId: 'p1', toId: 'me', amount: 25000 }] })
+    if (!result.ok) return
+    const after = myBalances([...entries, ...asRepays(result.parts)], [], 'me')
+    expect(after.people).toEqual([{ personId: 'p1', net: -5000, byGroup: [{ groupId: null, net: -5000 }] }])
+  })
+
+  it('files the extra with no group, after the groups are cleared', () => {
+    const groups = [group('g1')]
+    const entries = [loan('me', 'p1', 1000, '2026-11-01', 'g1')]
+    expect(plan(entries, groups, 'p1', 1500)).toEqual({
+      ok: true,
+      parts: [
+        { fromId: 'p1', toId: 'me', amount: 1000, groupId: 'g1' },
+        { fromId: 'p1', toId: 'me', amount: 500 },
+      ],
+    })
+  })
+
+  it('adds the extra to the no-group part when there is one', () => {
+    const groups = [group('g1')]
+    const entries = [loan('me', 'p1', 1000, '2026-11-01', 'g1'), loan('me', 'p1', 300, '2026-11-02')]
+    expect(plan(entries, groups, 'p1', 1500)).toEqual({
+      ok: true,
+      parts: [
+        { fromId: 'p1', toId: 'me', amount: 1000, groupId: 'g1' },
+        { fromId: 'p1', toId: 'me', amount: 500 },
+      ],
+    })
   })
 
   it('clears the group with the oldest debt first', () => {
@@ -89,10 +116,9 @@ describe('planRepayment', () => {
     expect(result.ok && result.parts.map((p) => p.groupId)).toEqual(['g1', 'g2', undefined])
   })
 
-  it('leaves a group where the debt runs the other way alone, and is capped at the overall amount', () => {
+  it('leaves a group where the debt runs the other way alone', () => {
     const groups = [group('g1'), group('g2')]
     const entries = [loan('me', 'p1', 30000, '2026-11-01', 'g1'), loan('p1', 'me', 10000, '2026-11-02', 'g2')]
-    expect(plan(entries, groups, 'p1', 30000)).toEqual({ ok: false, reason: 'over', max: 20000 })
     expect(plan(entries, groups, 'p1', 20000)).toEqual({
       ok: true,
       parts: [{ fromId: 'p1', toId: 'me', amount: 20000, groupId: 'g1' }],
@@ -152,7 +178,7 @@ describe('planRepayment', () => {
           const amount = Math.max(1, Math.floor(Math.abs(net) * fraction))
           const result = plan(entries, groups, personId, amount)
           if (!result.ok) {
-            expect(net === 0 || amount > Math.abs(net)).toBe(true)
+            expect(net).toBe(0)
             return
           }
           const after = myBalances([...entries, ...asRepays(result.parts)], groups, 'me')
@@ -165,6 +191,25 @@ describe('planRepayment', () => {
             expect(Math.sign(g.net) === Math.sign(old) || g.net === 0).toBe(true)
             expect(Math.abs(g.net)).toBeLessThanOrEqual(Math.abs(old))
           }
+        },
+      ),
+    )
+  })
+
+  it('property: without simplified groups, paying extra turns the overall amount around by exactly the extra', () => {
+    fc.assert(
+      fc.property(
+        anyEntries,
+        plainGroups,
+        fc.constantFrom(...PEOPLE.slice(1)),
+        fc.integer({ min: 1, max: 100_000 }),
+        (entries, groups, personId, extra) => {
+          const net = myBalances(entries, groups, 'me').people.find((p) => p.personId === personId)?.net ?? 0
+          fc.pre(net !== 0)
+          const result = plan(entries, groups, personId, Math.abs(net) + extra)
+          if (!result.ok) throw new Error(result.reason)
+          const after = myBalances([...entries, ...asRepays(result.parts)], groups, 'me')
+          expect(after.people.find((p) => p.personId === personId)?.net).toBe(-Math.sign(net) * extra)
         },
       ),
     )

@@ -322,10 +322,13 @@ describe('loans, repayments and my PromptPay', () => {
     expect(loaded(repo).data.entries).toHaveLength(2)
   })
 
-  it.each([
-    ['more than they owe', 6001, { problem: 'over', max: 6000 }],
-    ['nothing', 0, { problem: 'not-positive', max: 6000 }],
-  ])('refuses to record a repayment of %s', (_, amount, failure) => {
+  it('records paying more than they owe', () => {
+    const { repo } = setup()
+    repo.saveLoan(lent())
+    expect(repo.recordRepayment('p-1', 6001, '2026-11-30')).toMatchObject({ ok: true, value: [{ amount: 6001 }] })
+  })
+
+  it.each([['nothing', 0, { problem: 'not-positive', max: 6000 }]])('refuses to record a repayment of %s', (_, amount, failure) => {
     const { repo, state } = setup()
     repo.saveLoan(lent())
     const writes = state.writes

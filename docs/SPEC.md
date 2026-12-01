@@ -82,7 +82,7 @@ Order, per person:
 - Per entry, compute each person's net (paid − owed; for a bill, paid = `payers`). Within a bill, debtors owe creditors proportionally to what each creditor is still owed, one debtor at a time in `personId` order, so every debtor and creditor total matches exactly. Loans/repays are direct pairs.
 - Aggregate into pairwise debts, net each pair. Optional "ลดจำนวนการโอน" (greedy debt simplification), applied **within a group only** and saved per group (`Group.simplify`). Entries with no group are never simplified.
 - Overall balances (home) are the per-group debts, simplified where the group says so, summed and netted per pair. Group and overall views come from the same function.
-- A repayment recorded from a person's detail page is filed automatically as one `Repay` per group (or no group), clearing the oldest debts first.
+- A repayment recorded from a person's detail page is filed automatically as one `Repay` per group (or no group), clearing the oldest debts first. Only groups where the debt runs the same way as the payment are touched; a group where it runs the other way is left as it is. Groups are taken in order of their earliest entry with that person. Paying more than the overall amount is allowed: the extra is filed with no group, so the debt turns around (e.g. owes ฿200, pays ฿250 → I owe them ฿50).
 - Invariants to property-test: Σ net of all people = 0 for every entry and overall; deleting an entry fully reverts its effect; largest-remainder rounding never changes Σpayers − Σowed (= 0).
 
 ## PromptPay (src/domain/promptpay.ts)
@@ -273,3 +273,5 @@ Accounts/login, backend, multi-user sync, multiple currencies, receipt OCR, noti
 | 2026-11-30 | The owl details (mascot, empty states, coin-gold numbers) move to P6, with the PWA icons. | Owner choice at the anti-slop gate: no artwork exists yet. |
 | 2026-11-30 | Anti-slop gate passed for the bill and settings screens: no high or critical finding after the re-audit. | Owner approved from 375px screenshots. |
 | 2026-12-01 | Loans get `l-` ids and repayments `r-` ids. Settings are checked field by field: a bad field is set aside on its own (new problem code `promptpay`, "เลขพร้อมเพย์ผิด"), the rest still loads. | P3 notes from the Phase 2 review. |
+| 2026-12-01 | A repayment can be more than is owed; the extra turns the debt around and is filed with no group. | Owner choice at the start of P3. |
+| 2026-12-01 | A repayment from a person's page only clears groups where they owe in that direction, oldest first; other groups are untouched. | Owner choice at the start of P3: ได้คืน in สรุปเดือน stays equal to money really received. |

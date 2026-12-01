@@ -28,7 +28,7 @@ export type SaveFailure =
   | { ok: false; reason: 'invalid-bill'; issues: BillIssue[] }
   | { ok: false; reason: 'invalid-data'; problems: Problem[] }
   | { ok: false; reason: 'unknown-person'; personIds: PersonId[] }
-  | { ok: false; reason: 'invalid-repayment'; problem: 'nothing-owed' | 'not-positive' | 'over'; max: Satang }
+  | { ok: false; reason: 'invalid-repayment'; problem: 'nothing-owed' | 'not-positive'; max: Satang }
   | { ok: false; reason: 'store-unavailable' }
   | { ok: false; reason: 'write-failed' }
 
