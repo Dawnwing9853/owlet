@@ -66,7 +66,7 @@ export function PersonDetail({ data, person, net, onClose, onMarkPaid, onRepay, 
         </p>
       ) : (
         // Keyed by the value, so a new amount fades in instead of jumping.
-        <p key={net} className={`fade-in money text-3xl font-semibold wrap-anywhere ${owedToMe ? '' : 'text-debt'}`}>
+        <p key={net} className="fade-in money text-3xl font-semibold wrap-anywhere text-debt">
           {formatBaht(Math.abs(net))}
         </p>
       )}
@@ -119,8 +119,8 @@ export function PersonDetail({ data, person, net, onClose, onMarkPaid, onRepay, 
               <li key={group?.id ?? 'none'} className="flex items-center gap-3 border-b border-line py-2">
                 <span className="min-w-0 flex-1 wrap-anywhere">{group ? group.name || 'กลุ่มไม่มีชื่อ' : 'ไม่มีกลุ่ม'}</span>
                 <span className="flex-none text-right">
-                  <span className="block text-sm">{groupNet > 0 ? 'ติดเรา' : 'เราติด'}</span>
-                  <span className={`money block ${groupNet > 0 ? '' : 'text-debt'}`}>{formatBaht(Math.abs(groupNet))}</span>
+                  <span className="mr-1.5 text-sm font-medium">{groupNet > 0 ? 'ติดเรา' : 'เราติด'}</span>
+                  <span className="money text-debt">{formatBaht(Math.abs(groupNet))}</span>
                 </span>
               </li>
             ))}
@@ -133,7 +133,7 @@ export function PersonDetail({ data, person, net, onClose, onMarkPaid, onRepay, 
         <p className="py-3">ยังไม่มีรายการระหว่างเรากับ {person.name}</p>
       ) : (
         <>
-          <p className="text-sm">ตัวเลขคือยอดที่ {person.name} ติดเรา เพิ่มหรือลด</p>
+          <p className="text-sm">+ คือ {person.name} ติดเรา เพิ่ม, − คือลด</p>
           <ul>
             {rows.map(({ entry, change }) => (
               <EntryRow

@@ -44,8 +44,10 @@ export interface BillRowPerson {
   person: Person
   /** What this bill made them owe me; negative: what I owed them. */
   owed: Satang
-  /** Still open; 0 means paid. Same sign rule. */
+  /** Still open; 0 means cleared. Same sign rule. */
   open: Satang
+  /** Cleared by money the other way, not by a payment. */
+  netted: boolean
 }
 
 export interface BillRow {
@@ -67,7 +69,7 @@ export function billRows(
   for (const bill of billHistory(entries)) {
     const rowPeople = (statuses.get(bill.id) ?? [])
       .filter((s) => byId.has(s.personId))
-      .map((s) => ({ person: byId.get(s.personId)!, owed: s.owed, open: s.open }))
+      .map((s) => ({ person: byId.get(s.personId)!, owed: s.owed, open: s.open, netted: s.netted }))
     if (rowPeople.length === 0) continue
     const row = { bill, total: billTotal(bill), people: rowPeople }
     ;(rowPeople.every((p) => p.open === 0) ? settled : open).push(row)

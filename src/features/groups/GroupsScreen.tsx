@@ -174,7 +174,7 @@ function GroupItem({ row, onOpen }: { row: GroupRow; onOpen: (id: string) => voi
             {owedToMe > 0 && (
               <span className="block">
                 <span className="text-sm">ติดเรา </span>
-                <span className="money">{formatBaht(owedToMe)}</span>
+                <span className="money text-debt">{formatBaht(owedToMe)}</span>
               </span>
             )}
             {iOwe > 0 && (

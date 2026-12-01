@@ -159,13 +159,13 @@ export function BalancesScreen({ data, active, ...actions }: { data: AppData; ac
           <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
             <div className="min-w-0">
               <p className="text-sm">คนอื่นติดเรา</p>
-              <p key={owedToMe} className="fade-in money text-2xl font-semibold wrap-anywhere whitespace-normal">
+              <p key={owedToMe} className={`fade-in money text-2xl font-semibold wrap-anywhere whitespace-normal ${owedToMe > 0 ? 'text-debt' : ''}`}>
                 {formatBaht(owedToMe)}
               </p>
             </div>
             <div className="min-w-0">
               <p className="text-sm">เราติดคนอื่น</p>
-              <p key={iOwe} className="fade-in money text-2xl font-semibold wrap-anywhere whitespace-normal text-debt">
+              <p key={iOwe} className={`fade-in money text-2xl font-semibold wrap-anywhere whitespace-normal ${iOwe > 0 ? 'text-debt' : ''}`}>
                 {formatBaht(iOwe)}
               </p>
             </div>
@@ -285,15 +285,17 @@ function PeopleList({
                   </span>
                 ) : (
                   <span className="flex-none text-right">
-                    <span className="block text-sm">{net > 0 ? 'ติดเรา' : 'เราติด'}</span>
-                    <span key={net} className={`fade-in money block ${net > 0 ? '' : 'text-debt'}`}>
-                      {formatBaht(Math.abs(net))}
+                    <span className="block">
+                      <span className="mr-1.5 text-sm font-medium">{net > 0 ? 'ติดเรา' : 'เราติด'}</span>
+                      <span key={net} className="fade-in money text-debt">
+                        {formatBaht(Math.abs(net))}
+                      </span>
                     </span>
                   </span>
                 )}
               </button>
               {net !== 0 && (
-                <button type="button" className="btn" onClick={() => onMarkPaid(person, net)}>
+                <button type="button" className="btn" aria-label={`${net > 0 ? 'จ่ายแล้ว' : 'เราจ่ายแล้ว'} ${person.name}`} onClick={() => onMarkPaid(person, net)}>
                   <Check aria-hidden size={18} />
                   จ่ายแล้ว
                 </button>
@@ -334,7 +336,7 @@ function BillsList({
 
   return (
     <>
-      {open.length === 0 && <p className="py-2">ทุกบิลจ่ายครบแล้ว</p>}
+      {open.length === 0 && <p className="py-2">ทุกบิลเคลียร์แล้ว</p>}
       <ul>
         {open.map((row) => (
           <BillItem key={row.bill.id} row={row} onMarkPaid={onMarkPaid} />
@@ -344,7 +346,7 @@ function BillsList({
         <details className="group mt-3">
           <summary className="flex min-h-11 items-center gap-2">
             <ChevronDown aria-hidden size={16} className="group-open:rotate-180" />
-            จ่ายครบแล้ว {settled.length} บิล
+            เคลียร์แล้ว {settled.length} บิล
           </summary>
           <ul>
             {settled.map((row) => (
@@ -374,25 +376,36 @@ function BillItem({
         <span className="money">{formatBaht(row.total)}</span>
       </div>
       <ul className="mt-1">
-        {row.people.map(({ person, open, owed }) => (
+        {row.people.map(({ person, open, owed, netted }) => (
           <li key={person.id} className="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 py-0.5">
             <span className="min-w-0 flex-[1_1_6rem]">
               <PersonChip person={person} />
             </span>
             {open === 0 ? (
-              <span className="settle flex flex-none items-center gap-1 text-paid">
-                <Check aria-hidden size={18} />
-                จ่ายแล้ว <span className="money">{formatBaht(Math.abs(owed))}</span>
+              <span className="settle flex-none text-right text-paid">
+                <span className="flex items-center justify-end gap-1.5">
+                  <Check aria-hidden size={18} />
+                  <span>{netted ? 'หักกันแล้ว' : 'จ่ายแล้ว'}</span>
+                  <span className="money">{formatBaht(Math.abs(owed))}</span>
+                </span>
+                {netted && <span className="block text-sm">{owed > 0 ? 'หักกับที่เราติดเขา' : 'หักกับที่เขาติดเรา'}</span>}
               </span>
             ) : (
               <>
                 <span className="flex-none text-right">
-                  <span className="block text-sm">{open > 0 ? 'ติดเรา' : 'เราติด'}</span>
-                  <span key={open} className={`fade-in money block ${open > 0 ? '' : 'text-debt'}`}>
-                    {formatBaht(Math.abs(open))}
+                  <span className="block">
+                    <span className="mr-1.5 text-sm font-medium">{open > 0 ? 'ติดเรา' : 'เราติด'}</span>
+                    <span key={open} className="fade-in money text-debt">
+                      {formatBaht(Math.abs(open))}
+                    </span>
                   </span>
                 </span>
-                <button type="button" className="btn" onClick={() => onMarkPaid(row, person, open)}>
+                <button
+                  type="button"
+                  className="btn"
+                  aria-label={`${open > 0 ? 'จ่ายแล้ว' : 'เราจ่ายแล้ว'} ${person.name} ${row.bill.title.trim() || 'บิลไม่มีชื่อ'}`}
+                  onClick={() => onMarkPaid(row, person, open)}
+                >
                   <Check aria-hidden size={18} />
                   {open > 0 ? 'จ่ายแล้ว' : 'เราจ่ายแล้ว'}
                 </button>
