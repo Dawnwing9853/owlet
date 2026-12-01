@@ -18,6 +18,8 @@ interface Props {
   summaryOnly?: boolean
   /** My PromptPay, and what each person owes me for this bill: they get a QR for that. */
   pay?: { promptPayId: string; owedToMe: Record<PersonId, Satang> }
+  /** Side of each friend's QR, in px. */
+  qrSize?: number
 }
 
 function Line({ label, amount, strong }: { label: string; amount: Satang; strong?: boolean }) {
@@ -29,7 +31,7 @@ function Line({ label, amount, strong }: { label: string; amount: Satang; strong
   )
 }
 
-export function Receipt({ title, date, draft, breakdown, people, summaryOnly, pay }: Props) {
+export function Receipt({ title, date, draft, breakdown, people, summaryOnly, pay, qrSize = 88 }: Props) {
   const t = useT()
   const nameOf = (id: PersonId) => {
     const person = people.find((p) => p.id === id)
@@ -95,7 +97,7 @@ export function Receipt({ title, date, draft, breakdown, people, summaryOnly, pa
                   <p className="text-sm">
                     {t.receipt.scanToPay(personName(person), formatBaht(owedToMe))}
                   </p>
-                  <PromptPayQr promptPayId={pay.promptPayId} amount={owedToMe} size={88} />
+                  <PromptPayQr promptPayId={pay.promptPayId} amount={owedToMe} size={qrSize} />
                 </div>
               )
               if (summaryOnly) {

@@ -6,6 +6,7 @@ import { openEntries } from '../domain/reminder'
 import { planRepayment } from '../domain/repay'
 import { finalizeBill, type BillIssue } from '../domain/split'
 import type { Bill, Group, Loan, Person, PersonId, Repay, Satang, Settings } from '../domain/types'
+import { buildBackup, readBackup, type BackupFailure } from './backup'
 import { newId } from './ids'
 import { emptyData, parseStore, type AppData, type Quarantined } from './parse'
 import { ME_ID, entrySchema, personSchema, problemsOf, type Problem } from './schema'
@@ -41,6 +42,12 @@ export interface GroupInput {
   name: string
   memberIds: PersonId[]
 }
+
+export type BackupExport =
+  /** `recorded` is false when the time of this backup could not be saved. */
+  { ok: true; text: string; data: AppData; recorded: boolean } | { ok: false; reason: 'store-unavailable' }
+
+export type ImportResult = { ok: true; data: AppData } | BackupFailure | { ok: false; reason: 'write-failed' }
 
 export type SaveResult<T> = { ok: true; value: T; data: AppData } | SaveFailure
 
@@ -315,6 +322,30 @@ export function createRepository(store: KeyValueStore, random: () => number = Ma
         if (!checked.success) return { ok: false, reason: 'invalid-data', problems: problemsOf(checked.error) }
         return { data: { ...data, people: data.people.with(index, checked.data) }, value: checked.data }
       })
+    },
+
+    /**
+     * The backup file, and the time of this backup saved with it, so a file
+     * imported later brings back the same `lastBackupAt`. The file is made
+     * even when the device is too full to save the time.
+     */
+    exportBackup(now: number): BackupExport {
+      const current = load()
+      if (current.status !== 'ok') return { ok: false, reason: 'store-unavailable' }
+      const data: AppData = { ...current.data, settings: { ...current.data.settings, lastBackupAt: now } }
+      const recorded = write(data, current.quarantine)
+      return { ok: true, text: buildBackup(data, now), data: recorded ? data : current.data, recorded }
+    },
+
+    /**
+     * Replaces everything on this device with the file, if the whole file
+     * passes the checks. Anything set aside here is gone afterwards.
+     */
+    importBackup(text: string): ImportResult {
+      const read = readBackup(text)
+      if (!read.ok) return read
+      if (!write(read.data, [])) return { ok: false, reason: 'write-failed' }
+      return { ok: true, data: read.data }
     },
 
     /** Everything exactly as stored, for the recovery screen. */

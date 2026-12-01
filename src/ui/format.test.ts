@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { setLang } from '../i18n'
-import { formatDate } from './format'
+import { formatDate, formatMonth } from './format'
 
 afterEach(() => setLang('th'))
 
@@ -19,5 +19,18 @@ describe('formatDate', () => {
   it('returns anything that is not a real date unchanged', () => {
     expect(formatDate('2026-02-30')).toBe('2026-02-30')
     expect(formatDate('soon')).toBe('soon')
+  })
+})
+
+describe('formatMonth', () => {
+  it('writes the month and the Christian Era year in each language', () => {
+    expect(formatMonth('2026-12')).toBe('ธันวาคม 2026')
+    setLang('en')
+    expect(formatMonth('2026-12')).toBe('December 2026')
+  })
+
+  it('returns anything that is not YYYY-MM unchanged', () => {
+    expect(formatMonth('2026-13')).toBe('2026-13')
+    expect(formatMonth('soon')).toBe('soon')
   })
 })

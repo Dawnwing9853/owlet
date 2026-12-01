@@ -5,13 +5,16 @@ import type { SaveResult } from '../../storage/repository'
 import { Tabs } from '../../ui/Tabs'
 import { focusAfterRender } from '../../ui/focus'
 import { HistoryList, type HistoryActions } from './HistoryList'
+import { DataSettings, type DataActions } from './DataSettings'
 import { LanguageSettings } from './LanguageSettings'
 import { PaymentSettings } from './PaymentSettings'
 import { useT } from '../../i18n'
 
-export type SettingsTab = 'history' | 'payment' | 'language'
+export type SettingsTab = 'history' | 'payment' | 'data' | 'language'
 
-interface Props extends HistoryActions {
+interface Props extends HistoryActions, DataActions {
+  quarantineCount: number
+  onExportRaw: () => void
   data: AppData
   tab: SettingsTab
   onTab: (tab: SettingsTab) => void
@@ -21,11 +24,12 @@ interface Props extends HistoryActions {
   onSetPromptPay: (id: string | null) => SaveResult<Settings>
 }
 
-export function SettingsScreen({ data, tab, onTab, notice, onDismissNotice, onSetPromptPay, ...history }: Props) {
+export function SettingsScreen({ data, tab, onTab, notice, onDismissNotice, onSetPromptPay, quarantineCount, onExportRaw, onExport, onImport, persisted, ...history }: Props) {
   const t = useT()
   const tabs = [
     ['history', t.settings.tabHistory],
     ['payment', t.settings.tabPayment],
+    ['data', t.settings.tabData],
     ['language', t.settings.tabLanguage],
   ] as const
   return (
@@ -56,6 +60,15 @@ export function SettingsScreen({ data, tab, onTab, notice, onDismissNotice, onSe
           <HistoryList data={data} {...history} />
         ) : tab === 'payment' ? (
           <PaymentSettings settings={data.settings} onSetPromptPay={onSetPromptPay} />
+        ) : tab === 'data' ? (
+          <DataSettings
+            data={data}
+            quarantineCount={quarantineCount}
+            onExportRaw={onExportRaw}
+            onExport={onExport}
+            onImport={onImport}
+            persisted={persisted}
+          />
         ) : (
           <LanguageSettings />
         )}

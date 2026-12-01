@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { monthSummary } from './summary'
+import { isEmptyMonth, monthSummary, shiftMonth } from './summary'
 import { MONTHS, entries } from './testing/arbitraries'
 import type { Bill, Entry, Loan, Repay } from './types'
 
@@ -151,5 +151,31 @@ describe('monthSummary properties', () => {
         expect(monthSummary([...outside, ...list], GROUPS, 'me', m)).toEqual(monthSummary(list, GROUPS, 'me', m))
       }),
     )
+  })
+})
+
+describe('shiftMonth', () => {
+  it.each([
+    ['2026-12', 1, '2027-01'],
+    ['2026-01', -1, '2025-12'],
+    ['2026-06', 0, '2026-06'],
+    ['2026-03', 14, '2027-05'],
+    ['2026-03', -14, '2025-01'],
+    ['0001-01', -1, '0000-12'],
+  ])('%s moved by %i is %s', (month, delta, expected) => {
+    expect(shiftMonth(month, delta)).toBe(expected)
+  })
+
+  it('refuses a month that is not YYYY-MM', () => {
+    expect(() => shiftMonth('2026-13', 1)).toThrow(RangeError)
+    expect(() => shiftMonth('2026-1', 1)).toThrow(RangeError)
+  })
+})
+
+describe('isEmptyMonth', () => {
+  it('is true only when no group has a figure', () => {
+    expect(isEmptyMonth(monthSummary([], [], 'me', '2026-11'))).toBe(true)
+    const entry = bill('2026-11-05', { me: 100 }, { me: 100 })
+    expect(isEmptyMonth(monthSummary([entry], [], 'me', '2026-11'))).toBe(false)
   })
 })

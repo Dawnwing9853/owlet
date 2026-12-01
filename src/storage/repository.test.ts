@@ -602,3 +602,81 @@ describe('a store that cannot be used', () => {
     expect(repo.exportRaw()).not.toBe('')
   })
 })
+
+describe('backup export and import', () => {
+  const NOW = Date.UTC(2026, 12 - 1, 1, 6, 30)
+
+  it('exports every record and saves the time with it, so the file carries the same time', () => {
+    const { repo } = setup()
+    const saved = repo.saveBill(input())
+    if (!saved.ok) throw new Error(saved.reason)
+    const out = repo.exportBackup(NOW)
+    if (!out.ok) throw new Error(out.reason)
+    expect(out.recorded).toBe(true)
+    expect(out.data.settings.lastBackupAt).toBe(NOW)
+    expect(loaded(repo).data.settings.lastBackupAt).toBe(NOW)
+    expect(JSON.parse(out.text).data).toEqual(loaded(repo).data)
+  })
+
+  it('still hands over the file when the time cannot be saved', () => {
+    const { repo, state } = setup()
+    state.failWrites = true
+    const out = repo.exportBackup(NOW)
+    expect(out).toMatchObject({ ok: true, recorded: false })
+    if (out.ok) expect(out.data.settings.lastBackupAt).toBeUndefined()
+  })
+
+  it('cannot export a store it cannot read', () => {
+    expect(setup('{oops').repo.exportBackup(NOW)).toEqual({ ok: false, reason: 'store-unavailable' })
+  })
+
+  it('replaces everything with the file and sets aside nothing', () => {
+    const source = setup()
+    source.repo.saveBill(input())
+    source.repo.addPerson('มด')
+    const out = source.repo.exportBackup(NOW)
+    if (!out.ok) throw new Error(out.reason)
+
+    // A device with other data and a record that cannot be read.
+    const broken = JSON.parse(storeWith('x-1', 'x-2'))
+    broken.data.entries.push({ kind: 'bill', id: 'junk' })
+    const target = setup(JSON.stringify(broken))
+    expect(loaded(target.repo).quarantine).toHaveLength(1)
+
+    expect(target.repo.importBackup(out.text)).toEqual({ ok: true, data: loaded(source.repo).data })
+    const after = loaded(target.repo)
+    expect(after.data).toEqual(loaded(source.repo).data)
+    expect(after.quarantine).toEqual([])
+  })
+
+  it('leaves the device untouched when the file is refused', () => {
+    const { repo, raw, state } = setup()
+    const before = raw()
+    const writes = state.writes
+    expect(repo.importBackup('{oops')).toEqual({ ok: false, reason: 'not-json' })
+    expect(raw()).toBe(before)
+    expect(state.writes).toBe(writes)
+  })
+
+  it('says so when the device is too full to take the file', () => {
+    const source = setup()
+    const out = source.repo.exportBackup(NOW)
+    if (!out.ok) throw new Error(out.reason)
+    const target = setup()
+    target.state.failWrites = true
+    expect(target.repo.importBackup(out.text)).toEqual({ ok: false, reason: 'write-failed' })
+  })
+})
+
+describe('renaming a friend stored first', () => {
+  it('works when an imported file lists friends before me', () => {
+    const people = [
+      { id: 'p-1', name: 'ต้น', isMe: false },
+      { id: 'me', name: 'เรา', isMe: true },
+    ]
+    const { repo } = setup(JSON.stringify({ data: { people, groups: [], entries: [], settings: { schemaVersion: 1 } } }))
+    const renamed = repo.renamePerson('p-1', ' ต้นกล้า ')
+    expect(renamed).toMatchObject({ ok: true, value: { id: 'p-1', name: 'ต้นกล้า' } })
+    expect(loaded(repo).data.people.map((p) => p.name)).toEqual(['ต้นกล้า', 'เรา'])
+  })
+})

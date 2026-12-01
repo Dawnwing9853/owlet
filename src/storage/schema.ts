@@ -3,7 +3,7 @@
 import { z } from 'zod'
 import { PERSON_COLOR_SLOTS } from '../domain/colors'
 import { isCalendarDate } from '../domain/date'
-import { isAmount } from '../domain/money'
+import { MAX_SATANG, isAmount } from '../domain/money'
 import { parsePromptPayId } from '../domain/promptpay'
 import type { Entry, Group, Person, Settings } from '../domain/types'
 
@@ -44,13 +44,20 @@ const bill = z
     groupId: id.optional(),
     items: z.array(billItem),
     payers: amounts,
-    servicePct: z.number().min(0).max(100),
+    // At most 2 decimals, like the bill form: the split works in basis points.
+    servicePct: z
+      .number()
+      .min(0)
+      .max(100)
+      .refine((pct) => Math.round(pct * 100) / 100 === pct, fail('amount')),
     vat: z.boolean(),
     discount: amount,
     note: z.string().optional(),
     owed: amounts,
   })
   .refine((b) => total(b.payers) === total(b.owed), fail('unbalanced'))
+  // Saving refuses a bigger bill, so loading and importing must too.
+  .refine((b) => total(b.owed) <= MAX_SATANG, fail('amount'))
 
 const loan = z.object({
   kind: z.literal('loan'),

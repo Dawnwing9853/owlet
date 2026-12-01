@@ -129,20 +129,25 @@ Order, per person:
    - A member who has entries in the group cannot be taken out. A group can be archived only when nobody owes anybody in it; it can be brought back any time. Archived groups stay readable.
    - บันทึกยืมเงิน has an optional group picker, listing only groups the chosen friend is in.
    - The person's page has **แยกตามกลุ่ม** (only when some of the debt sits in a group): one row per group, adding up to the total.
-4. **สรุปเดือน**: month picker; numbers + simple CSS/SVG bars: ส่วนที่เรากินจริง (my owed), เงินที่ควักออกไป (my `payers` amounts in bills + money lent), ให้ยืม / ได้คืน, breakdown by group.
+4. **สรุปเดือน** (5th item in the bottom nav, label **สรุป**, between กลุ่ม and ตั้งค่า):
+   - A month picker `‹ ธันวาคม 2026 ›` (Christian Era year; starts at this month; the next arrow is off at this month, so no future months). Under it the four figures, each with a name, an amount and a CSS bar measured against the biggest of the four: **ส่วนที่เรากินจริง** (my `owed`; the biggest number on the page), **เงินที่ควักออกไป** (my `payers` amounts in bills + money lent), **ให้ยืม**, **ได้คืน**. Bar colours: owl brown, gold, debt rust (it is owed to me), settled green; the name and the amount always say what each is.
+   - **แยกตามกลุ่ม**: one row per group with a figure (ไม่มีกลุ่ม last): its name, and only the figures that are not zero, e.g. "กินจริง ฿300.00 · ควัก ฿900.00". Rows are read-only.
+   - A month with nothing in it shows the mascot and one line; this month also offers "ไปหารบิล".
 5. **ตั้งค่า**: my PromptPay ID (optional; it makes the QR and goes in the reminder text), backup, history list. Friends moved to กลุ่ม › รายชื่อ (archiving friends comes later).
-   - Three sub-tabs: **ประวัติ** (shown first), **พร้อมเพย์** (the ID, and a preview of the QR friends will scan) and **ภาษา** (Thai / English). A bottom nav has หารบิล and ตั้งค่า; switching keeps a half-typed bill. On touch screens the nav hides while typing in a field.
+   - Four sub-tabs: **ประวัติ** (shown first), **พร้อมเพย์** (the ID, and a preview of the QR friends will scan), **ข้อมูล** (backup, see Storage & backup) and **ภาษา** (Thai / English). The bottom nav has five items; switching keeps a half-typed bill. On touch screens the nav hides while typing in a field.
    - ประวัติ: saved bills, newest date first, with title, date, head count and total. A row opens the receipt **as saved** (from the `owed` snapshot), with แก้ and ลบ above it. Delete asks first, naming the bill and total.
    - แก้ opens the bill on หารบิล with "กำลังแก้ …" and เลิกแก้. A half-typed new bill is set aside and comes back after saving or cancelling (kept only while the app is open); both return to ประวัติ. Unsaved changes to an edit are only dropped after asking. Deleting the bill being edited ends the edit.
    - Every bottom sheet has a chevron-down button at the top right and a grip bar; dragging the header down (past 80px, or a quick flick) closes it, so "ยกเลิก" never needs a scroll. Esc still works.
 
 ## Sharing
-- Text: copy to clipboard + LINE share link (check LINE's current share URL format). Text = title, total, each person's amount, my PromptPay.
-- Image: render the Receipt component (with QR for my PromptPay) to PNG via `html-to-image`; use Web Share API with file on mobile, download fallback.
+Under an opened saved bill in ตั้งค่า › ประวัติ, below the receipt, three buttons:
+- **คัดลอกข้อความ**: copies the text. The text is: title · date, ยอดสุทธิ (the total), one line `name amount` for everyone with a share above zero (me included, whoever paid), and "โอนพร้อมเพย์ <id> ได้เลย" when my PromptPay is set. It is in the app's language when it is made.
+- **ส่งทาง LINE**: a link to `https://line.me/R/msg/text/?<the same text, URL-encoded>` (checked 2026-12-01: still LINE's text link; on a desktop browser LINE redirects it to its share page).
+- **แชร์รูป**: the same receipt as on screen (thermal look, with the QR under each friend who owes me), drawn out of sight at 380px wide and turned into a PNG at twice the size with `html-to-image`, after the fonts are loaded. On a phone it goes to the share sheet as a file (Web Share API); if the browser can't share files, or refuses, the PNG is saved instead and a line says so. Closing the share sheet is not an error. The file is named `owlet-<Latin letters and digits of the title, or "bill">-<date>.png`: some browsers drop the whole name when it has Thai in it.
 
 ## Storage & backup
 - localStorage through one repository module; zod-validate on load; `schemaVersion` + migration functions.
-- Call `navigator.storage.persist()` on first run.
+- Ask `navigator.storage.persist()` on every start until the browser says yes (it may say yes later, once the app has been used). ข้อมูล shows a warning line only while the answer is no.
 - Load and import use the same checks: every bill has Σ`payers` = Σ`owed`, every date is a real `YYYY-MM-DD` date, every amount is within limits. `owed` is never recalculated on load.
 - A record that fails is quarantined with a Thai message, the rest still loads, and its raw data is kept through later saves. If the whole store can't be read, or comes from a newer app version, nothing is overwritten and a recovery screen is shown.
 - A bill can only be saved through the repository, which computes `owed` with `finalizeBill`.
@@ -152,8 +157,10 @@ Order, per person:
 - An unknown `groupId` counts as "ไม่มีกลุ่ม"; the stored value is kept.
 - While anything is quarantined, a permanent banner appears wherever money is shown: "มี X รายการที่อ่านไม่ได้ ยอดอาจไม่ครบ", with the details and a raw-data export. There is no way to delete quarantined records yet.
 - `colorSlot` and `needsName` are hints: an invalid value is dropped and never quarantines a person.
-- Export JSON `{ schemaVersion, exportedAt, data }`; Import: validate, show counts preview, confirm, replace.
-- Banner "ยังไม่ได้ backup มา X วัน" when lastBackupAt > 7 days (dismissable for a day).
+- Export JSON `{ schemaVersion, exportedAt (ISO date and time), data: { people, groups, entries, settings } }`, saved as `owlet-backup-YYYY-MM-DD.json`. Making a backup sets `settings.lastBackupAt` first, so the file carries it and a file imported later brings the same value back. The file is made even if the device is too full to save that time (a line says so). Quarantined records are not in it; they stay in the raw-data export.
+- Import (ตั้งค่า › ข้อมูล › นำเข้าไฟล์): the file goes through the same checks as loading, plus: it must be JSON of at most 20 MB, the top-level `schemaVersion` must equal the one in `data.settings`, a newer version is refused, an older one is migrated. **Any record that fails refuses the whole file** (a replace with a file missing records would lose money); the sheet says why and lists up to 5 records, and nothing on the device changes. A good file opens a sheet: export date, counts in the file against counts on the device (บิล, ยืม/คืน, เพื่อน, กลุ่ม), "แทนที่แล้วข้อมูลในเครื่องนี้หายทั้งหมด กู้คืนไม่ได้", a warning if records here are set aside (they go too, with a raw export button), "ส่งออกของตอนนี้ก่อน", and **แทนที่ข้อมูล** / **ยกเลิก** (cancel has focus). After replacing, the app starts over on the file's data (nothing half-typed or open can point at what was replaced) and lands on ข้อมูล with a confirmation. The language is not in the file.
+- Backup reminder, at the top of ยอดค้าง: when the last backup is more than 7 days old ("ยังไม่ได้สำรองมา X วัน", X in whole days), or there never was one and there is at least one entry ("ยังไม่เคยสำรองข้อมูล"). Entries have no save time, so the never case has no day count. **สำรองเลย** saves the file right there and the reminder turns into a confirmation line until closed; **เตือนพรุ่งนี้** hides it for 24 hours (kept per device in `localStorage` `owlet:backup-nag-hidden`, not in the backup). The clock is read again whenever the app comes back to the front.
+- Load and import check that a bill total is at most ฿999,999,999.99 and that `servicePct` has at most 2 decimals (problem code `amount`), like saving does.
 
 ## Design brief: "detective owl, minimal receipt" (input for Impeccable, not a substitute for it)
 Feed this into `/impeccable init` and `/impeccable shape`. Impeccable may refine details, but these are fixed constraints:
@@ -239,8 +246,7 @@ Save each report as `docs/reports/phase-N.md` with screenshots in `docs/screensh
 ## Notes for later phases
 - P4 decided (owner): a repayment in a simplified group is filed in that group, so the group and overall views always agree. The group's simplification may then route what is left differently, so a pair can keep a remainder; the totals per person are still right. The note below is how it was found:
 - P4: in a group with "ลดจำนวนการโอน", a repayment changes the nets and the greedy simplification can then route the group's debts differently, so the pair may not end at zero. The property tests for `planRepayment` leave simplified groups out until P4 decides how repaying works there.
-- P5: add a test for renaming a friend stored at position 0 (`index < 0` in `renamePerson`); app-written data always has me first, but an imported file may not.
-- P5: load (and so import) does not yet check that a bill total is at most ฿999,999,999.99, or that `servicePct` has at most 2 decimals. Saving does. Add both before import.
+- P5 done: renaming a friend stored first has a test; load and import check the bill total and `servicePct` decimals.
 - Deferred from P2, no phase set yet (from `/impeccable critique` and `/impeccable audit`; the full critique is only on the owner's laptop in `.impeccable/critique/`):
   - Step รายการ does not show the items total and the service charge.
   - Hard to see who isn't sharing anything.
@@ -326,3 +332,9 @@ Accounts/login, backend, multi-user sync, multiple currencies, receipt OCR, noti
 | 2026-12-01 | User-typed names are never translated. "เรา" is shown as "Me" in English. The reminder text for a friend follows the app language. | Keeps data as typed; my reading of what a language switch should cover. |
 | 2026-12-01 | App name is **Owlet$**: the title, the PWA manifest and the home-screen label. File names, the repo and storage keys stay `owlet`. | Owner's choice in the logo thread, after being told `$` is the dollar sign while the app uses baht. |
 | 2026-12-01 | Logo and mascot pulled forward from P6: a chubby squinting owl tucked in a tilted, creased brick-red wallet with a gold edge, a green banknote wad and gold ฿ coins; gold ฿ eyes; brown `#5E4129` icon background. Assets in `public/icons/` (icon, maskable icon, favicon of the owl's head, apple-touch icon, `mascot.svg`) plus `public/manifest.webmanifest`. Green notes, brick red and a chubby owl are the owner's explicit picks over the brief's "no round cute owl" and owl-brown-only palette. Offline support and using the mascot in screens stay in P6. | Owner chose it over 11 rounds of drafts; a design-critique and accessibility review led to the separate crop-safe icon and the head-only favicon. |
+| 2026-12-01 | P5 brief approved by the owner as drafted: สรุปเดือน is a 5th bottom-nav item (label สรุป); sharing sits under an opened saved bill; export and import live in a new ตั้งค่า › **ข้อมูล** tab; the backup reminder sits at the top of ยอดค้าง. | Owner's "โอเค" on the P5 draft. |
+| 2026-12-01 | `html-to-image` 1.11.13 installed, for the receipt PNG. | Owner approved the install on a card. |
+| 2026-12-01 | Import is strict: one failing record refuses the whole file and changes nothing. | Replacing with a file that is missing records would lose money; the owner approved "strict import as drafted". |
+| 2026-12-01 | Backup reminder when never backed up shows "ยังไม่เคยสำรองข้อมูล" (no day count) once there is an entry. | Entries carry no time of saving, so a day count would be made up. |
+| 2026-12-01 | In สรุปเดือน the rows by group are read-only (the draft said a tap opens the group). | Opening a group from another page fights the group page's own back-button handling; the figures are what the page is for. Can be added later. |
+| 2026-12-01 | The shared image's file name keeps only Latin letters and digits of the title. | A browser dropped the whole name when it had Thai in it (seen in Chromium). |
