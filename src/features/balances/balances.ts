@@ -82,3 +82,17 @@ export function totals(rows: readonly PersonRow[]): { owedToMe: Satang; iOwe: Sa
     iOwe: rows.reduce((sum, r) => sum + Math.max(-r.net, 0), 0),
   }
 }
+
+/** The name an entry goes by in lists. */
+export function entryLabel(entry: Entry, entries: readonly Entry[]): string {
+  switch (entry.kind) {
+    case 'bill':
+      return entry.title.trim() || 'บิลไม่มีชื่อ'
+    case 'loan':
+      return entry.note?.trim() ? `ยืม ${entry.note.trim()}` : 'ยืมเงิน'
+    case 'repay': {
+      const bill = entry.billId === undefined ? undefined : entries.find((e) => e.kind === 'bill' && e.id === entry.billId)
+      return bill?.kind === 'bill' ? `คืน · ${bill.title.trim() || 'บิลไม่มีชื่อ'}` : 'คืนเงิน'
+    }
+  }
+}

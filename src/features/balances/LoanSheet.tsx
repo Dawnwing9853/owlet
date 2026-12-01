@@ -2,7 +2,7 @@ import { TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { toLocalDate } from '../../domain/date'
 import { parseBaht } from '../../domain/money'
-import type { Person, PersonId, Satang } from '../../domain/types'
+import type { Group, Person, PersonId, Satang } from '../../domain/types'
 import type { LoanInput } from '../../storage/repository'
 import { MoneyInput } from '../../ui/MoneyInput'
 import { PersonToggle } from '../../ui/PersonChip'
@@ -14,6 +14,8 @@ type Direction = 'lent' | 'borrowed'
 
 interface Props {
   people: Person[]
+  /** Groups that can be picked (not archived). */
+  groups: Group[]
   /** Chosen already when opened from a person's page. */
   personId?: PersonId
   onSave: (loan: LoanInput) => boolean
@@ -21,13 +23,14 @@ interface Props {
   onClose: () => void
 }
 
-export function LoanSheet({ people, personId, onSave, onGoToBill, onClose }: Props) {
+export function LoanSheet({ people, groups, personId, onSave, onGoToBill, onClose }: Props) {
   const friends = friendsToList(people)
   const [direction, setDirection] = useState<Direction>('lent')
   const [picked, setPicked] = useState<PersonId | null>(personId ?? null)
   const [text, setText] = useState('')
   const [date, setDate] = useState(() => toLocalDate(new Date()))
   const [note, setNote] = useState('')
+  const [groupPick, setGroupPick] = useState<string | null>(null)
   const [showError, setShowError] = useState(false)
   const [failed, setFailed] = useState(false)
 
@@ -47,6 +50,10 @@ export function LoanSheet({ people, personId, onSave, onGoToBill, onClose }: Pro
     )
   }
 
+  // Only groups the picked friend is in; changing the friend drops a group they are not in.
+  const groupOptions = picked === null ? [] : groups.filter((g) => g.memberIds.includes(picked))
+  const groupId = groupOptions.some((g) => g.id === groupPick) ? groupPick : null
+
   const amount: Satang | null = parseBaht(text)
   const amountError = text.trim() === '' || amount === null || amount === 0 ? 'ใส่ตัวเลข เช่น 500 หรือ 0.50' : null
   const dateError = date === '' ? 'เลือกวันที่' : null
@@ -59,7 +66,14 @@ export function LoanSheet({ people, personId, onSave, onGoToBill, onClose }: Pro
       return
     }
     const [lenderId, borrowerId] = direction === 'lent' ? ['me', picked] : [picked, 'me']
-    const ok = onSave({ date, lenderId, borrowerId, amount, ...(note.trim() ? { note: note.trim() } : {}) })
+    const ok = onSave({
+      date,
+      lenderId,
+      borrowerId,
+      amount,
+      ...(groupId === null ? {} : { groupId }),
+      ...(note.trim() ? { note: note.trim() } : {}),
+    })
     if (ok) document.getElementById('loan-amount')?.closest('dialog')?.close()
     else setFailed(true)
   }
@@ -104,6 +118,28 @@ export function LoanSheet({ people, personId, onSave, onGoToBill, onClose }: Pro
             ))}
           </div>
         </div>
+
+        {groupOptions.length > 0 && (
+          <div>
+            <p id="loan-group">
+              กลุ่ม <span className="text-sm">(ไม่ใส่ก็ได้)</span>
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-labelledby="loan-group">
+              {[null, ...groupOptions].map((g) => (
+                <button
+                  key={g?.id ?? 'none'}
+                  type="button"
+                  role="radio"
+                  aria-checked={(groupId ?? null) === (g?.id ?? null)}
+                  className={`btn wrap-anywhere ${(groupId ?? null) === (g?.id ?? null) ? 'btn-primary' : ''}`}
+                  onClick={() => setGroupPick(g?.id ?? null)}
+                >
+                  {g ? g.name || 'กลุ่มไม่มีชื่อ' : 'ไม่มีกลุ่ม'}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="space-y-2">
           <label htmlFor="loan-amount" className="block">

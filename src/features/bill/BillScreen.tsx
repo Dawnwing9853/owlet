@@ -9,6 +9,7 @@ import { focusAfterRender } from '../../ui/focus'
 import { useBarHeight } from '../../ui/useBarHeight'
 import { AssignDialog } from './AssignDialog'
 import { EditingBanner } from './EditingBanner'
+import { GroupPicker } from './GroupPicker'
 import { ItemsStep } from './ItemsStep'
 import { LiveReceipt } from './LiveReceipt'
 import { PeopleSection } from './PeopleSection'
@@ -46,8 +47,10 @@ const SAVE_FAILURE: Record<SaveFailure['reason'], string> = {
   'unknown-person': 'มีคนในบิลที่ไม่อยู่ในรายชื่อแล้ว เอาคนนั้นออกแล้วลองใหม่',
   'invalid-bill': 'บิลนี้ยังบันทึกไม่ได้ เช็กข้อมูลอีกรอบ',
   'invalid-data': 'บิลนี้ยังบันทึกไม่ได้ เช็กข้อมูลอีกรอบ',
-  // Only recordRepayment returns this.
+  // Only the repayment and group changes return these.
   'invalid-repayment': 'บิลนี้ยังบันทึกไม่ได้ เช็กข้อมูลอีกรอบ',
+  'unknown-group': 'บิลนี้ยังบันทึกไม่ได้ เช็กข้อมูลอีกรอบ',
+  'group-not-settled': 'บิลนี้ยังบันทึกไม่ได้ เช็กข้อมูลอีกรอบ',
 }
 
 interface Props {
@@ -235,7 +238,10 @@ export function BillScreen({ data, form, onChange, editing, onSaveBill, onSaved,
               onFocusLater={focusLater}
               showErrors={showErrors}
               people={
-                <PeopleSection form={form} people={pickable} onChange={change} onAddFriend={addFriend} />
+                <>
+                  <GroupPicker form={form} groups={data.groups.filter((g) => !g.archived)} onChange={change} />
+                  <PeopleSection form={form} people={pickable} onChange={change} onAddFriend={addFriend} />
+                </>
               }
             />
           ) : (

@@ -112,8 +112,13 @@ Order, per person:
    - A mistyped payment is named ("ยอดจ่ายของ ต้น พิมพ์ผิด"), and pressing save goes to that field. While editing, the button reads "บันทึกการแก้".
    - Payers start as "เราจ่ายหมด", which follows the total.
    - The receipt is at the end of ใครหาร on a phone, and a right column on wide screens.
-   - No note field and no group picker (until P4).
-3. **กลุ่ม**: list, create, detail (members, entries, balances inside the group, simplify toggle, archive).
+   - No note field. A **กลุ่ม** picker (optional) sits above ใครมาบ้าง: choosing a group brings its members into the bill, leaving one takes nobody out. Archived groups are not offered.
+3. **กลุ่ม** (4th item in the bottom nav, between หารบิล and ตั้งค่า):
+   - List: newest first, each with member chips and what the group owes me / I owe in it (or เคลียร์แล้ว). Archived groups fold under "เก็บแล้ว". "สร้างกลุ่ม" opens a sheet: name, friends to pick (a new friend can be added there). I am always a member. At least one friend is needed.
+   - Detail (system back button closes it): members, แก้ชื่อ / สมาชิก, **ใครติดใคร** inside the group (the group's own debts, simplified when the switch is on), the **ลดจำนวนการโอน** switch with one line saying what it does, all entries filed in the group (read-only: loans and repayments are deleted from the person's page, bills from their receipt), เก็บกลุ่ม.
+   - A member who has entries in the group cannot be taken out. A group can be archived only when nobody owes anybody in it; it can be brought back any time. Archived groups stay readable.
+   - บันทึกยืมเงิน has an optional group picker, listing only groups the chosen friend is in.
+   - The person's page has **แยกตามกลุ่ม** (only when some of the debt sits in a group): one row per group, adding up to the total.
 4. **สรุปเดือน**: month picker; numbers + simple CSS/SVG bars: ส่วนที่เรากินจริง (my owed), เงินที่ควักออกไป (my `payers` amounts in bills + money lent), ให้ยืม / ได้คืน, breakdown by group.
 5. **ตั้งค่า**: friends (rename, archive — can't archive with non-zero balance), friend rename is built in P2 (archive comes later), my PromptPay ID (optional, used in the reminder text) and my QR image (P3; the payee-name check step was dropped with the generated QR), backup, history list.
    - Two sub-tabs: **ประวัติ** (shown first) and **เพื่อน**. A bottom nav has หารบิล and ตั้งค่า; switching keeps a half-typed bill. On touch screens the nav hides while typing in a field.
@@ -222,6 +227,7 @@ Save each report as `docs/reports/phase-N.md` with screenshots in `docs/screensh
 - When I change a decision (here or in another chat), update `docs/SPEC.md` in the same commit as the code. Keep a `## Decision log` at the bottom of it: date · decision · reason.
 
 ## Notes for later phases
+- P4 decided (owner): a repayment in a simplified group is filed in that group, so the group and overall views always agree. The group's simplification may then route what is left differently, so a pair can keep a remainder; the totals per person are still right. The note below is how it was found:
 - P4: in a group with "ลดจำนวนการโอน", a repayment changes the nets and the greedy simplification can then route the group's debts differently, so the pair may not end at zero. The property tests for `planRepayment` leave simplified groups out until P4 decides how repaying works there.
 - P5: add a test for renaming a friend stored at position 0 (`index < 0` in `renamePerson`); app-written data always has me first, but an imported file may not.
 - P5: load (and so import) does not yet check that a bill total is at most ฿999,999,999.99, or that `servicePct` has at most 2 decimals. Saving does. Add both before import.
@@ -293,3 +299,5 @@ Accounts/login, backend, multi-user sync, multiple currencies, receipt OCR, noti
 | 2026-12-01 | No generated PromptPay QR and no `qrcode` package: I add my own bank QR image, shown with the amount under it. The payee-name check is dropped. | Owner choice on the P3 brief. |
 | 2026-12-01 | Motion rules added (see Motion): three lengths, two curves, only transform and opacity, reduced motion turns movement off. | Owner asked for motion and interaction design in P3 and approved the draft. |
 | 2026-12-01 | Dates are shown with the Christian Era year (ค.ศ.) everywhere, e.g. `27 พ.ย. 2026`. | Owner's Android test: the date field showed ค.ศ. but the receipt showed พ.ศ. Owner chose ค.ศ. for the whole app. |
+| 2026-12-01 | A repayment in a group with ลดจำนวนการโอน is filed in that group (as for any group). The pair may keep a remainder after the group re-simplifies; per-person totals stay right. | Owner choice at the start of P4: group and overall views must always agree. |
+| 2026-12-01 | Groups get a 4th bottom-nav item, a bill and loan group picker, and แยกตามกลุ่ม on the person's page. Archiving needs a settled group, and a member with entries in the group cannot be removed. | Owner approved the P4 brief. Keeps every entry's people inside its group's member list. |

@@ -445,6 +445,74 @@ describe('loans, repayments and my PromptPay', () => {
   })
 })
 
+describe('groups', () => {
+  const trip = { name: '  ทริปเขาใหญ่ ', memberIds: ['p-1', 'p-1', 'p-2'] }
+
+  it('creates a group: trimmed name, me first, each member once, written', () => {
+    const { repo, state, raw } = setup(storeWith('p-1', 'p-2'))
+    const result = repo.addGroup(trip)
+    if (!result.ok) throw new Error(result.reason)
+    expect(result.value).toMatchObject({ name: 'ทริปเขาใหญ่', memberIds: ['me', 'p-1', 'p-2'] })
+    expect(result.value.id).toMatch(/^g-[0-9a-f]{24}$/)
+    expect(result.data.groups).toEqual([result.value])
+    expect(JSON.parse(raw()!).data.groups).toEqual([result.value])
+    expect(state.writes).toBe(1)
+  })
+
+  it('refuses an empty name, or a member who does not exist, without writing', () => {
+    const { repo, state } = setup()
+    expect(repo.addGroup({ name: '   ', memberIds: ['p-1'] })).toEqual({
+      ok: false,
+      reason: 'invalid-data',
+      problems: ['shape'],
+    })
+    expect(repo.addGroup({ name: 'x', memberIds: ['ghost'] })).toEqual({
+      ok: false,
+      reason: 'unknown-person',
+      personIds: ['ghost'],
+    })
+    expect(state.writes).toBe(0)
+  })
+
+  it('renames a group and changes its members, keeping the rest', () => {
+    const { repo } = setup(storeWith('p-1', 'p-2'))
+    const made = repo.addGroup(trip)
+    if (!made.ok) throw new Error(made.reason)
+    repo.setGroupSimplify(made.value.id, true)
+    const result = repo.updateGroup(made.value.id, { name: 'เขาใหญ่', memberIds: ['p-2'] })
+    if (!result.ok) throw new Error(result.reason)
+    expect(result.value).toEqual({ ...made.value, name: 'เขาใหญ่', memberIds: ['me', 'p-2'], simplify: true })
+    expect(repo.updateGroup('nope', trip)).toEqual({ ok: false, reason: 'unknown-group' })
+    expect(repo.updateGroup(made.value.id, { name: '', memberIds: [] })).toMatchObject({ ok: false })
+  })
+
+  it('turns simplify on and off', () => {
+    const { repo } = setup(storeWith('p-1'))
+    const made = repo.addGroup({ name: 'g', memberIds: ['p-1'] })
+    if (!made.ok) throw new Error(made.reason)
+    const on = repo.setGroupSimplify(made.value.id, true)
+    expect(on.ok && on.value.simplify).toBe(true)
+    const off = repo.setGroupSimplify(made.value.id, false)
+    expect(off.ok && 'simplify' in off.value).toBe(false)
+    expect(repo.setGroupSimplify('nope', true)).toEqual({ ok: false, reason: 'unknown-group' })
+  })
+
+  it('archives only a settled group, and brings it back any time', () => {
+    const { repo } = setup(storeWith('p-1'))
+    const made = repo.addGroup({ name: 'g', memberIds: ['p-1'] })
+    if (!made.ok) throw new Error(made.reason)
+    const id = made.value.id
+    const loan = repo.saveLoan({ date: '2026-11-01', lenderId: 'me', borrowerId: 'p-1', amount: 500, groupId: id })
+    expect(repo.setGroupArchived(id, true)).toEqual({ ok: false, reason: 'group-not-settled' })
+    if (!loan.ok) throw new Error(loan.reason)
+    repo.recordRepayment('p-1', 500, '2026-11-02')
+    const archived = repo.setGroupArchived(id, true)
+    expect(archived.ok && archived.value.archived).toBe(true)
+    const back = repo.setGroupArchived(id, false)
+    expect(back.ok && 'archived' in back.value).toBe(false)
+  })
+})
+
 describe('quarantined records', () => {
   const bad = { kind: 'bill', id: 'bad', title: 'ชาบู', date: 'nope', anything: [1, 2] }
   const stored = JSON.stringify({

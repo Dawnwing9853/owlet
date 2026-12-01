@@ -9,7 +9,8 @@ import { focusAfterRender } from '../../ui/focus'
 import { formatThaiDate } from '../../ui/format'
 import { useExit } from '../../ui/useExit'
 import type { AppData } from '../../storage/parse'
-import { personEntries } from './balances'
+import { entryLabel, personEntries } from './balances'
+import { personGroupRows } from '../groups/groups'
 
 interface Props {
   data: AppData
@@ -25,24 +26,14 @@ interface Props {
   onDeleteEntry: (entry: Entry) => boolean
 }
 
-function entryLabel(entry: Entry, entries: readonly Entry[]): string {
-  switch (entry.kind) {
-    case 'bill':
-      return entry.title.trim() || 'บิลไม่มีชื่อ'
-    case 'loan':
-      return entry.note?.trim() ? `ยืม ${entry.note.trim()}` : 'ยืมเงิน'
-    case 'repay': {
-      const bill = entry.billId === undefined ? undefined : entries.find((e) => e.kind === 'bill' && e.id === entry.billId)
-      return bill?.kind === 'bill' ? `คืน · ${bill.title.trim() || 'บิลไม่มีชื่อ'}` : 'คืนเงิน'
-    }
-  }
-}
-
 export function PersonDetail({ data, person, net, onClose, onMarkPaid, onRepay, onQr, onLoan, onDeleteEntry }: Props) {
   const { leaving, leave } = useExit(onClose)
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null)
   const owedToMe = net > 0
   const rows = personEntries(data.entries, 'me', person.id)
+  const byGroup = personGroupRows(data.entries, data.groups, 'me', person.id)
+  // Only worth a section when some of it sits in a group.
+  const showGroups = byGroup.some((r) => r.group !== null)
 
   async function copyReminder() {
     const text = reminderText({
@@ -118,6 +109,23 @@ export function PersonDetail({ data, person, net, onClose, onMarkPaid, onRepay, 
           <TriangleAlert size={16} />
           <span>คัดลอกไม่ได้ ลองใหม่อีกที</span>
         </p>
+      )}
+
+      {showGroups && (
+        <>
+          <h2 className="section mt-6 text-lg font-medium">แยกตามกลุ่ม</h2>
+          <ul>
+            {byGroup.map(({ group, net: groupNet }) => (
+              <li key={group?.id ?? 'none'} className="flex items-center gap-3 border-b border-line py-2">
+                <span className="min-w-0 flex-1 wrap-anywhere">{group ? group.name || 'กลุ่มไม่มีชื่อ' : 'ไม่มีกลุ่ม'}</span>
+                <span className="flex-none text-right">
+                  <span className="block text-sm">{groupNet > 0 ? 'ติดเรา' : 'เราติด'}</span>
+                  <span className={`money block ${groupNet > 0 ? '' : 'text-debt'}`}>{formatBaht(Math.abs(groupNet))}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       <h2 className="section mt-6 text-lg font-medium">รายการ</h2>

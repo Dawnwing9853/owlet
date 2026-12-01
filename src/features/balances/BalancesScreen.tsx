@@ -225,6 +225,7 @@ export function BalancesScreen({ data, active, ...actions }: { data: AppData; ac
       {sheet?.kind === 'loan' && (
         <LoanSheet
           people={data.people}
+          groups={data.groups.filter((g) => !g.archived)}
           personId={sheet.personId}
           onSave={(input) => {
             const who = byId.get(input.lenderId === 'me' ? input.borrowerId : input.lenderId)
