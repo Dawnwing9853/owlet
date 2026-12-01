@@ -27,6 +27,15 @@
         ],
         "createdAt": "2026-11-27T09:27:32.812Z",
         "reason": "Same pinned bg token as above, seen when scanning the local dev server."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#000",
+        "files": [
+          "src/index.css"
+        ],
+        "createdAt": "2026-12-01T04:21:44.000Z",
+        "reason": "Mask colour for the receipt's torn edge. It is an alpha mask, never painted, so it is not a palette colour."
       }
     ]
   }

@@ -125,7 +125,7 @@ Owl feathers and one gold coin, on near-white.
 
 ### Status
 - **Attention gold** (`gold-text`): anything the owner must act on, always with a warning icon.
-- **Debt rust** (`debt`): money owed. Reserved for Phase 3; no screen uses it yet.
+- **Debt rust** (`debt`): every amount still open between me and a friend, in either direction. The words ติดเรา / เราติด say which way it runs, so the colour never has to.
 - **Settled olive** (`paid`): settled money only. Reserved for Phase 3.
 
 ### Person colours

@@ -84,7 +84,7 @@ export function GroupDetail({ data, group, onClose, onEdit, onSimplify, onArchiv
                 <span className="text-sm">ติด</span>
                 <PersonChip person={to} />
               </span>
-              <span className={`money flex-none ${to.isMe ? '' : from.isMe ? 'text-debt' : ''}`}>{formatBaht(amount)}</span>
+              <span className="money flex-none text-debt">{formatBaht(amount)}</span>
             </li>
           ))}
         </ul>

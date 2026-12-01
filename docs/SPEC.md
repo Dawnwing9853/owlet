@@ -94,8 +94,9 @@ Order, per person:
 - P3 decision: the app does not draw QR codes. I add an image of my own QR from my bank app in ตั้งค่า, and "แสดง QR" shows that image with the friend's name and the amount in large digits under it (a bank-app QR has no amount in it). `buildPromptPayPayload` stays in `src/domain`, tested, but unused for now.
 
 ## Screens (Thai UI, bottom nav)
-1. **ยอดค้าง** (home): two big numbers "คนอื่นติดเรา ฿…" / "เราติดคนอื่น ฿…" (debt rust). List per person (all groups combined). Tap a person → detail: entries, breakdown by group, actions: บันทึกคืนเงิน (partial allowed), แสดง QR, คัดลอกข้อความทวง. Button "+ บันทึกยืมเงิน".
-   - Two sub-tabs: **รายคน** (the list above) and **รายบิล**: each bill, newest first, with each friend who still owes for it and how much; fully paid bills fold to the bottom.
+1. **ยอดค้าง** (home): two big numbers "คนอื่นติดเรา ฿…" / "เราติดคนอื่น ฿…" (both in debt rust; the words say which way). List per person (all groups combined). Tap a person → detail: entries, breakdown by group, actions: บันทึกคืนเงิน (partial allowed), แสดง QR, คัดลอกข้อความทวง. Button "+ บันทึกยืมเงิน".
+   - Two sub-tabs: **รายคน** (the list above) and **รายบิล**: each bill, newest first, with each friend who still owes for it and how much; bills with nothing open fold to the bottom under "เคลียร์แล้ว".
+   - A friend whose part of a bill is cleared only because money going the other way cancelled it reads **หักกันแล้ว**, not จ่ายแล้ว (`BillPersonStatus.netted`); when a repayment contributed it reads จ่ายแล้ว.
    - A **จ่ายแล้ว** button records a full repayment in one tap: on each person row (filed like บันทึกคืนเงิน) and on each friend in a bill on รายบิล (linked to that bill with `billId`, in the bill's group). An "เลิกทำ" bar undoes it.
    - What is open per bill (`openEntries`): a repayment linked to a bill pays that bill first; everything else clears the oldest open amounts first. Simplification is not applied there.
    - The reminder text lists the open entries with what is still open on each.
@@ -238,7 +239,7 @@ Save each report as `docs/reports/phase-N.md` with screenshots in `docs/screensh
   - No shortcuts on the payers side. Outside this spec: ask the owner before building.
   - Small: adding a duplicate name on หารบิล is not warned about; nothing says a half-typed bill was set aside; ใครหาร has no "next" button; "หารเท่าทั้งบิล" reads oddly as an item name.
   - The pinned bar on หารบิล covers 19–26% of the screen normally, 43–60% in landscape (740x360) and 50–78% at 200% text. Content can still be scrolled to.
-- DESIGN.md: its descriptive wording (e.g. "The receipt you can check") was written by the agent; confirm it with the owner.
+- DESIGN.md: its descriptive wording (e.g. "The receipt you can check") was written by the agent; the owner confirmed it as it is on 2026-12-01.
 
 ## Non-goals (don't build)
 Accounts/login, backend, multi-user sync, multiple currencies, receipt OCR, notifications, percentage/share-based splits.
@@ -301,3 +302,7 @@ Accounts/login, backend, multi-user sync, multiple currencies, receipt OCR, noti
 | 2026-12-01 | Dates are shown with the Christian Era year (ค.ศ.) everywhere, e.g. `27 พ.ย. 2026`. | Owner's Android test: the date field showed ค.ศ. but the receipt showed พ.ศ. Owner chose ค.ศ. for the whole app. |
 | 2026-12-01 | A repayment in a group with ลดจำนวนการโอน is filed in that group (as for any group). The pair may keep a remainder after the group re-simplifies; per-person totals stay right. | Owner choice at the start of P4: group and overall views must always agree. |
 | 2026-12-01 | Groups get a 4th bottom-nav item, a bill and loan group picker, and แยกตามกลุ่ม on the person's page. Archiving needs a settled group, and a member with entries in the group cannot be removed. | Owner approved the P4 brief. Keeps every entry's people inside its group's member list. |
+| 2026-12-01 | A bill cleared only by money going the other way reads "หักกันแล้ว", not "จ่ายแล้ว". | Owner agreed at the P3 review: nobody transferred anything, so "paid" misled. |
+| 2026-12-01 | Every open amount (ติดเรา and เราติด) uses debt rust; the words say the direction. | Owner choice at the P3 review. |
+| 2026-12-01 | `npx impeccable@4.11.1 detect` on `src/` and on the built app: 0 findings except `cream-palette` on the page background (already pinned by the owner); `#000` in the receipt's torn-edge mask added to the ignore list with a reason. | Owner approved running the Impeccable checks on P3 and P4. |
+| 2026-12-01 | The wording in DESIGN.md (Creative North Star "The receipt you can check", the Overview and the named rules) stays as written. | Owner confirmed it as it is. |
