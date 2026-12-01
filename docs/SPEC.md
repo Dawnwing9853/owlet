@@ -2,7 +2,7 @@
 
 > Source of truth. `owlet-prompt.md` is the original prompt; changes since then are in the Decision log at the bottom.
 
-App name: **Owlet** (owl + wallet). Theme: a detective owl who never forgets who owes whom.
+App name: **Owlet$** (owl + wallet; was "Owlet" until 2026-12-01). Code, files and links stay `owlet`. Theme: a detective owl who never forgets who owes whom.
 
 You are building a mobile-first PWA for ONE user (me) to split restaurant/trip bills with friends and track who owes whom. Think "Jabont CheckBill (https://jabont.com/checkbill/) + Splitwise", fully in Thai. Friends never use the app; they only receive text/image summaries and pay me via PromptPay.
 
@@ -324,3 +324,5 @@ Accounts/login, backend, multi-user sync, multiple currencies, receipt OCR, noti
 | 2026-12-01 | Thai/English language switch is a separate PR from the Android-round fixes; the logo, mascot and name are handled in their own thread. | Needs every screen translated, and the English is for the owner to review. |
 | 2026-12-01 | Language switch built (ตั้งค่า › ภาษา): own i18n layer in `src/i18n` with no package, typed so both languages have the same keys, Thai by default, choice kept per device and not in the backup. English is for the owner to review. | Owner's Android test item 8. No i18n package was needed, so nothing was installed. |
 | 2026-12-01 | User-typed names are never translated. "เรา" is shown as "Me" in English. The reminder text for a friend follows the app language. | Keeps data as typed; my reading of what a language switch should cover. |
+| 2026-12-01 | App name is **Owlet$**: the title, the PWA manifest and the home-screen label. File names, the repo and storage keys stay `owlet`. | Owner's choice in the logo thread, after being told `$` is the dollar sign while the app uses baht. |
+| 2026-12-01 | Logo and mascot pulled forward from P6: a chubby squinting owl tucked in a tilted, creased brick-red wallet with a gold edge, a green banknote wad and gold ฿ coins; gold ฿ eyes; brown `#5E4129` icon background. Assets in `public/icons/` (icon, maskable icon, favicon of the owl's head, apple-touch icon, `mascot.svg`) plus `public/manifest.webmanifest`. Green notes, brick red and a chubby owl are the owner's explicit picks over the brief's "no round cute owl" and owl-brown-only palette. Offline support and using the mascot in screens stay in P6. | Owner chose it over 11 rounds of drafts; a design-critique and accessibility review led to the separate crop-safe icon and the head-only favicon. |

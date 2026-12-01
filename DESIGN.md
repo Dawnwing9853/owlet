@@ -95,7 +95,7 @@ Owlet is a tool for copying a paper receipt into a phone and being sure nothing 
 
 The owner enters bills at home, usually for 9 or more people, and sometimes at the table with one hand. Completeness comes before speed, so the grand total and whatever still blocks saving are always on screen.
 
-The owl itself (mascot, empty-state art, coin-gold numbers) is not in the app yet. It is planned for Phase 6, with the PWA icons. Don't invent artwork before then.
+The app icon, favicon and mascot exist (`public/icons/`, chosen by the owner on 2026-12-01): a squinting owl with gold ฿ eyes in a gold-edged brick-red wallet. The mascot is not used in any screen yet; empty-state art and coin-gold numbers are still planned for Phase 6. The icon's own colours (brick red, banknote green) belong to the artwork only and are not UI tokens.
 
 **Key Characteristics:**
 - Light only. This is intentional.

@@ -42,7 +42,7 @@ A private ledger for one person, not a shared account: no sign-up, no friends to
 
 ## Brand Commitments
 
-- Name: **Owlet** (owl + wallet). Theme: a detective owl who never forgets who owes whom.
+- Name: **Owlet$** (owl + wallet). Theme: a detective owl who never forgets who owes whom.
 - Voice: a Thai friend, short and casual ("ใครจ่าย?", "ต้นติดเรา ฿240.00"). Never formal or translated-sounding. No slogans or marketing lines. Empty states say what to do next in one line.
 - The fixed visual constraints (palette, light mode only, Mitr, icon rules and the list of rejected looks) are the "Design brief" and "Anti-slop gate" sections of [docs/SPEC.md](docs/SPEC.md). **Light mode only is intentional**: don't report a missing dark mode.
 
