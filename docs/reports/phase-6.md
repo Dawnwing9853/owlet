@@ -37,7 +37,15 @@ Repo Settings › Pages › Build and deployment › Source เลือก **Gi
 
 ## Audit ทั้งแอป (`/impeccable audit`, ตรวจเอง)
 
-ตัวเรียก `impeccable` ของ skill ต้องดาวน์โหลด binary และ `npx impeccable detect` ถูกระบบบล็อก **เลยรัน detector อัตโนมัติไม่ได้รอบนี้** ตรวจด้วยสคริปต์ Playwright แทน ทุกหน้า (ยอดค้าง 2 แท็บ, หน้าเพื่อน, หารบิล, กลุ่ม, รายชื่อ, สรุป, ตั้งค่า 4 แท็บ) ที่ 375px โดยมีบิลจริงหนึ่งใบ:
+**Detector:** `npx impeccable@4.11.1 detect` (Panot อนุมัติให้ดาวน์โหลดผ่านการ์ด หลังรอบแรกถูกตัวกันความปลอดภัยของ session บล็อกเพราะยังไม่มีคำอนุมัติ)
+
+- `src/` (109 ไฟล์): **0 findings**
+- แอปที่ build แล้ว เปิดผ่าน `http://127.0.0.1:4321/owlet/`: **0 findings**
+- `dist/index.html`: 1 finding คือ `cream-palette` สีพื้น `#FBF7F1` ที่ Panot ล็อกไว้ใน SPEC (ignore อยู่แล้วสำหรับ `src/index.css` และ URL) เพิ่ม ignore ให้ `dist/**` ด้วยเหตุผลเดิมใน `.impeccable/config.json`
+
+ส่วนตัวเรียก `impeccable` ของ skill ไม่ได้ใช้ เพราะต้องโหลด binary อีกตัว
+
+นอกจากนี้ตรวจด้วยสคริปต์ Playwright ทุกหน้า (ยอดค้าง 2 แท็บ, หน้าเพื่อน, หารบิล, กลุ่ม, รายชื่อ, สรุป, ตั้งค่า 4 แท็บ) ที่ 375px โดยมีบิลจริงหนึ่งใบ:
 
 | # | ด้าน | คะแนน | สิ่งที่เจอ |
 |---|---|---|---|
