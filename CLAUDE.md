@@ -1,6 +1,6 @@
 # Owlet
 
-Thai bill-split + debt-tracker PWA for a single user. Read these before working:
+Thai bill-split + debt-tracker PWA for a single user. New agent or new IDE? Start with [docs/HANDOFF.md](docs/HANDOFF.md) (state of the project and conventions). Read these before working:
 
 1. [docs/SPEC.md](docs/SPEC.md): the spec and its decision log (source of truth).
 2. [PRODUCT.md](PRODUCT.md) (product context, from `/impeccable init`) and [DESIGN.md](DESIGN.md) (the visual system as built). Screen briefs are in `.impeccable/surfaces/`.
