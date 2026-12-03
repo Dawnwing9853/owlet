@@ -488,6 +488,59 @@ dialog.sheet[open]::backdrop {
   animation: fade-in var(--dur-in) var(--ease-out);
 }
 
+/* The owl's coins: a throw up and out, then a fall. Rising slows down, falling
+   speeds up, so it reads as gravity. Pieces never take taps. Owner's request,
+   2026-12-03; longer than --dur-in because a throw needs time to land. */
+.mascot {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mascot img {
+  display: block;
+}
+
+.burst-piece {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+  opacity: 0;
+  animation: burst 800ms linear var(--delay, 0ms) both;
+}
+
+.burst-piece svg {
+  display: block;
+}
+
+@keyframes burst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+    animation-timing-function: var(--ease-out);
+  }
+  10% {
+    opacity: 1;
+  }
+  45% {
+    transform: translate(calc(-50% + var(--dx) * 0.7), calc(-50% + var(--dy)))
+      rotate(calc(var(--rot) * 0.5)) scale(1);
+    animation-timing-function: var(--ease-in);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 72px))
+      rotate(var(--rot)) scale(0.9);
+  }
+}
+
 /* No travel, no fades: states change at once. Presses still answer. */
 @media (prefers-reduced-motion: reduce) {
   *,
