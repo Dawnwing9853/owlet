@@ -118,7 +118,7 @@ export function PersonDetail({
       {owedToMe && !promptPayId && (
         <p className="mt-2 text-sm">
           {t.person.qrHint}{" "}
-          <button type="button" className="underline" onClick={onGoToSettings}>
+          <button type="button" className="inline-flex min-h-11 items-center font-medium underline" onClick={onGoToSettings}>
             {t.person.goSettings}
           </button>
         </p>

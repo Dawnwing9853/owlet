@@ -14,6 +14,7 @@ import { GroupDetail } from './GroupDetail'
 import { GroupSheet } from './GroupSheet'
 import { groupEntries, groupRows, type GroupRow } from './groups'
 import { useT } from '../../i18n'
+import { EmptyState } from '../../ui/EmptyState'
 
 export interface GroupsActions {
   onCreate: (input: GroupInput) => SaveResult<Group>
@@ -116,7 +117,7 @@ export function GroupsScreen({ data, active, ...actions }: { data: AppData; acti
           </div>
 
           {open.length === 0 && archived.length === 0 ? (
-            <p className="py-2">{t.groups.empty}</p>
+            <EmptyState>{t.groups.empty}</EmptyState>
           ) : (
             <ul>
               {open.map((row) => (

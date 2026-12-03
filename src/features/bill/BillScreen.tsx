@@ -330,8 +330,11 @@ export function BillScreen({ data, form, onChange, editing, onSaveBill, onSaved,
               instead of covering it. */}
           <p className="flex-auto">
             <span className="block text-sm leading-5">{t.bill.netTotal}</span>
+            {/* Coin gold under the number (P6): gold stays a shape, never text colour. */}
             <span className="money block text-[1.75rem] leading-9 font-semibold" data-testid="grand-total">
-              {formatBaht(breakdown.totals.total)}
+              <span className="underline decoration-gold decoration-2 underline-offset-[6px]">
+                {formatBaht(breakdown.totals.total)}
+              </span>
             </span>
           </p>
           <button

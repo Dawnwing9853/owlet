@@ -14,6 +14,7 @@ import { LoanSheet } from './LoanSheet'
 import { PersonDetail } from './PersonDetail'
 import { RepaySheet } from './RepaySheet'
 import { personName, useT } from '../../i18n'
+import { EmptyState } from '../../ui/EmptyState'
 
 export interface BalancesActions {
   onRepay: (personId: PersonId, amount: Satang) => SaveResult<Repay[]>
@@ -255,12 +256,15 @@ function PeopleList({
   return (
     <>
       {listed.length === 0 ? (
-        <div className="space-y-3 py-2">
-          <p>{t.balances.emptyPeople}</p>
-          <button type="button" className="btn" onClick={onGoToBill}>
-            {t.goToBill}
-          </button>
-        </div>
+        <EmptyState
+          action={
+            <button type="button" className="btn" onClick={onGoToBill}>
+              {t.goToBill}
+            </button>
+          }
+        >
+          {t.balances.emptyPeople}
+        </EmptyState>
       ) : (
         <ul>
           {listed.map(({ person, net }) => (
@@ -323,12 +327,15 @@ function BillsList({
 
   if (open.length === 0 && settled.length === 0) {
     return (
-      <div className="space-y-3 py-2">
-        <p>{t.balances.emptyBills}</p>
-        <button type="button" className="btn" onClick={onGoToBill}>
-          {t.goToBill}
-        </button>
-      </div>
+      <EmptyState
+        action={
+          <button type="button" className="btn" onClick={onGoToBill}>
+            {t.goToBill}
+          </button>
+        }
+      >
+        {t.balances.emptyBills}
+      </EmptyState>
     )
   }
 

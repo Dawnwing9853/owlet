@@ -1,12 +1,12 @@
 # Owlet handoff (for Antigravity or any new AI agent)
 
-Written 2026-12-03, at `main` = `24dfd41` (PR #9 merged). Everything below is checked against the repo at that commit.
+Written 2026-12-03, at `main` = `24dfd41` (PR #9 merged). Updated 2026-12-03 for Phase 6 (see `docs/reports/phase-6.md`). Everything below is checked against the repo at that commit.
 
 ## สรุปสั้น ๆ (ภาษาไทย)
 
 - **Owlet$** คือ PWA หารบิล + จดหนี้ ภาษาไทย ใช้คนเดียว (Panot) บนมือถือ เพื่อนไม่ได้ใช้แอป แค่ได้รับข้อความ/รูปแล้วโอนพร้อมเพย์
 - ทำเสร็จแล้ว Phase 1–5 + รอบแก้จากการทดสอบบน Android + แท็บภาษาไทย/อังกฤษ + โลโก้ ทุกอย่าง merge เข้า `main` แล้ว (PR #1–#9)
-- **ยังไม่เริ่ม Phase 6** และห้ามเริ่มจนกว่า Panot จะบอก OK
+- Phase 6 (ออฟไลน์, นกฮูกใน empty state, deploy ขึ้น Pages, README, audit) ทำแล้ว ดู `docs/reports/phase-6.md` รอ Panot ตรวจ
 - รอ Panot เช็กบน Android จริง: แชร์รูป, ส่งทาง LINE, สแกน QR ในรูปที่แชร์ (และสแกน QR ด้วยแอปธนาคารจริง)
 - กติกา: ตอบ Panot เป็นภาษาไทย, ห้าม force push, ถามก่อนติดตั้งแพ็กเกจหรือดาวน์โหลดอะไรใหม่, แก้ decision แล้วต้องแก้ `docs/SPEC.md` ใน commit เดียวกัน
 
@@ -43,8 +43,8 @@ The rest is in English so any agent can follow it.
 | Fonts | self-hosted `@fontsource/mitr` (all text) + `@fontsource/noto-sans-thai` (every digit and money amount; Mitr draws zero with a slash) |
 | Lint | `oxlint` |
 | i18n | own layer in `src/i18n`, no package |
-| Not installed yet | `vite-plugin-pwa` (planned for Phase 6: offline + service worker). There is a static `public/manifest.webmanifest` already |
-| Deploy | not set up yet (Phase 6: GitHub Pages via GitHub Actions) |
+| Offline | own service worker, no package: `src/pwa/serviceWorker.ts` → `sw.js` via `vite-plugins/serviceWorker.ts` (P6, owner's choice). Static `public/manifest.webmanifest` |
+| Deploy | GitHub Pages via `.github/workflows/deploy.yml` (P6). The repo's Pages source must be set to "GitHub Actions" once. URL: https://dawnwing9853.github.io/owlet/ |
 
 Node 22 works (used in the cloud sessions).
 
@@ -122,14 +122,9 @@ Current screens (bottom nav, left to right): **ยอดค้าง**, **หา
 3. **English text review**: `src/i18n/en.ts`. A side-by-side table was given to the owner (`owlet/english-review.md` in the project's shared files). No confirmation recorded yet.
 4. Earlier Android items never reported back: bottom nav hiding while typing, the largest font size, reload keeps data, anything slow or hard to tap.
 
-## 9. Not started: Phase 6 (needs the owner's OK first)
+## 9. Phase 6 (built 2026-12-03, waiting on the owner)
 
-**Do not start Phase 6 until Panot says OK.** Scope from SPEC:
-
-- PWA: `vite-plugin-pwa`, offline support, service worker (manifest and icons already exist). Installing the plugin needs the owner's approval.
-- The owl details from the design brief: mascot in empty states, coin-gold numbers.
-- GitHub Actions deploy to GitHub Pages; README.
-- Final `/impeccable audit` of the whole app. Done when: installable on a phone, works offline, no high/critical audit issues.
+Report: `docs/reports/phase-6.md`. Offline service worker (own code, no package), mascot in every empty state, coin-gold underline under the bill total, GitHub Pages deploy workflow, README, final audit. SPEC's phase table ends at P6: anything after it needs the owner to say what comes next.
 
 Deferred items with no phase yet are listed under "Notes for later phases" in SPEC (P2 critique leftovers, person-page button layout, re-running mutation tests). Ask the owner before picking any up.
 
