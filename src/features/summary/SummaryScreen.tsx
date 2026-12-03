@@ -6,6 +6,7 @@ import { isEmptyMonth, monthSummary, shiftMonth, type MonthFigures } from '../..
 import type { AppData } from '../../storage/parse'
 import { formatMonth } from '../../ui/format'
 import { useT } from '../../i18n'
+import { EmptyState } from '../../ui/EmptyState'
 
 /** Shares a bar may take of the track. A figure that exists is never invisible. */
 const MIN_BAR = 2
@@ -66,15 +67,17 @@ export function SummaryScreen({ data, onGoToBill }: { data: AppData; onGoToBill:
       </div>
 
       {empty ? (
-        <div className="space-y-3 py-6 text-center">
-          <img src={`${import.meta.env.BASE_URL}icons/mascot.svg`} alt="" width={112} height={112} className="mx-auto" />
-          <p>{month === thisMonth ? t.summary.emptyNow : t.summary.emptyPast}</p>
-          {month === thisMonth && (
-            <button type="button" className="btn" onClick={onGoToBill}>
-              {t.goToBill}
-            </button>
-          )}
-        </div>
+        <EmptyState
+          action={
+            month === thisMonth && (
+              <button type="button" className="btn" onClick={onGoToBill}>
+                {t.goToBill}
+              </button>
+            )
+          }
+        >
+          {month === thisMonth ? t.summary.emptyNow : t.summary.emptyPast}
+        </EmptyState>
       ) : (
         <>
           <section className="space-y-4" aria-label={t.summary.title}>

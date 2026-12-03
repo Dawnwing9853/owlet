@@ -95,7 +95,7 @@ Owlet is a tool for copying a paper receipt into a phone and being sure nothing 
 
 The owner enters bills at home, usually for 9 or more people, and sometimes at the table with one hand. Completeness comes before speed, so the grand total and whatever still blocks saving are always on screen.
 
-The app icon, favicon and mascot exist (`public/icons/`, chosen by the owner on 2026-12-01): a squinting owl with gold ฿ eyes in a gold-edged brick-red wallet. The mascot is not used in any screen yet; empty-state art and coin-gold numbers are still planned for Phase 6. The icon's own colours (brick red, banknote green) belong to the artwork only and are not UI tokens.
+The app icon, favicon and mascot exist (`public/icons/`, chosen by the owner on 2026-12-01): a squinting owl with gold ฿ eyes in a gold-edged brick-red wallet. Since Phase 6 the mascot sits above every empty state (`src/ui/EmptyState.tsx`), and the bill's grand total has a coin-gold underline. The icon's own colours (brick red, banknote green) belong to the artwork only and are not UI tokens.
 
 **Key Characteristics:**
 - Light only. This is intentional.
@@ -114,7 +114,7 @@ Owl feathers and one gold coin, on near-white.
 - **Owl brown** (`primary`): primary buttons, quiet-button text, focus rings, checkboxes and the caret. Also the "เรา" chip.
 
 ### Secondary
-- **Coin gold** (`gold`): the active tab underline, the current-page pill in the bottom nav and the text-selection tint. Shapes only.
+- **Coin gold** (`gold`): the active tab underline, the current-page pill in the bottom nav, the underline under the bill's grand total and the text-selection tint. Shapes only.
 
 ### Neutral
 - **Parchment** (`bg`): the page. Near-white, not cream-yellow.
@@ -235,7 +235,7 @@ Centred title and date, then items with who shared each (indented under the item
 - **Don't** use cards, stat tiles, gradients, glass or glow.
 - **Don't** put gold text on a light background.
 - **Don't** show state by colour alone.
-- **Don't** draw a mascot or logo before the Phase 6 artwork exists.
+- **Don't** use the mascot outside empty states, or draw new owl art in the UI.
 
 ## Motion (P3, written by the agent; wording to be confirmed by the owner)
 

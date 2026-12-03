@@ -36,6 +36,15 @@
         ],
         "createdAt": "2026-12-01T04:21:44.000Z",
         "reason": "Mask colour for the receipt's torn edge. It is an alpha mask, never painted, so it is not a palette colour."
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "dist/**"
+        ],
+        "createdAt": "2026-12-03T13:55:00.000Z",
+        "reason": "Same pinned bg token as above, seen when scanning the built dist/index.html."
       }
     ]
   }

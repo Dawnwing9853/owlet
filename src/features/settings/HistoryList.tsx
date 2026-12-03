@@ -11,6 +11,7 @@ import { ShareBar } from './ShareBar'
 import { billHistory, billTotal, savedReceipt } from './history'
 import type { AppData } from '../../storage/parse'
 import { useT } from '../../i18n'
+import { EmptyState } from '../../ui/EmptyState'
 
 export interface HistoryActions {
   /** The saved bill currently open for editing, if any. */
@@ -30,12 +31,15 @@ export function HistoryList({ data, ...actions }: { data: AppData } & HistoryAct
 
   if (bills.length === 0) {
     return (
-      <div className="space-y-3 py-4">
-        <p>{t.history.empty}</p>
-        <button type="button" className="btn" onClick={actions.onGoToBill}>
-          {t.goToBill}
-        </button>
-      </div>
+      <EmptyState
+        action={
+          <button type="button" className="btn" onClick={actions.onGoToBill}>
+            {t.goToBill}
+          </button>
+        }
+      >
+        {t.history.empty}
+      </EmptyState>
     )
   }
 

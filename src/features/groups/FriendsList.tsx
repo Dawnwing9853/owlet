@@ -6,6 +6,7 @@ import { PersonChip } from '../../ui/PersonChip'
 import { focusAfterRender } from '../../ui/focus'
 import { duplicateName, friendsToList } from '../settings/history'
 import { personName, useT } from '../../i18n'
+import { EmptyState } from '../../ui/EmptyState'
 
 interface Props {
   people: Person[]
@@ -20,12 +21,15 @@ export function FriendsList({ people, onRename, onGoToBill }: Props) {
 
   if (friends.length === 0) {
     return (
-      <div className="space-y-3 py-4">
-        <p>{t.friends.empty}</p>
-        <button type="button" className="btn" onClick={onGoToBill}>
-          {t.goToBill}
-        </button>
-      </div>
+      <EmptyState
+        action={
+          <button type="button" className="btn" onClick={onGoToBill}>
+            {t.goToBill}
+          </button>
+        }
+      >
+        {t.friends.empty}
+      </EmptyState>
     )
   }
 
