@@ -1,5 +1,5 @@
-import { TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
+import { TriangleAlert, UserPlus } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
 import { toLocalDate } from '../../domain/date'
 import { parseBaht } from '../../domain/money'
 import type { Group, Person, PersonId, Satang } from '../../domain/types'
@@ -8,6 +8,7 @@ import { MoneyInput } from '../../ui/MoneyInput'
 import { PersonToggle } from '../../ui/PersonChip'
 import { Sheet } from '../../ui/Sheet'
 import { closeSheet } from '../../ui/closeSheet'
+import { focusAfterRender } from '../../ui/focus'
 import { friendsToList } from '../settings/history'
 import { useT } from '../../i18n'
 
@@ -20,11 +21,12 @@ interface Props {
   /** Chosen already when opened from a person's page. */
   personId?: PersonId
   onSave: (loan: LoanInput) => boolean
-  onGoToBill: () => void
+  /** Saves a new friend. Returns their id, or a message saying why not. */
+  onAddFriend: (name: string) => { id: PersonId } | { error: string }
   onClose: () => void
 }
 
-export function LoanSheet({ people, groups, personId, onSave, onGoToBill, onClose }: Props) {
+export function LoanSheet({ people, groups, personId, onSave, onAddFriend, onClose }: Props) {
   const t = useT()
   const friends = friendsToList(people)
   const [direction, setDirection] = useState<Direction>('lent')
@@ -36,20 +38,19 @@ export function LoanSheet({ people, groups, personId, onSave, onGoToBill, onClos
   const [showError, setShowError] = useState(false)
   const [failed, setFailed] = useState(false)
 
-  if (friends.length === 0) {
-    return (
-      <Sheet title={t.loan.title} titleId="loan-title" onClose={onClose}>
-        <p className="my-3">{t.loan.noFriends}</p>
-        <div className="flex gap-2">
-          <button type="button" className="btn" onClick={() => (onGoToBill(), onClose())}>
-            {t.goToBill}
-          </button>
-          <button type="button" className="btn btn-quiet" onClick={closeSheet}>
-            {t.close}
-          </button>
-        </div>
-      </Sheet>
-    )
+  const [newName, setNewName] = useState('')
+  const [nameError, setNameError] = useState<string | null>(null)
+
+  // A friend can be added right here, so a loan never needs a bill first.
+  function addFriend(event: FormEvent) {
+    event.preventDefault()
+    if (newName.trim() === '') return setNameError(t.enterNameFirst)
+    const result = onAddFriend(newName)
+    if ('error' in result) return setNameError(result.error)
+    setPicked(result.id)
+    setNewName('')
+    setNameError(null)
+    focusAfterRender(`loan-person-${result.id}`)
   }
 
   // Only groups the picked friend is in; changing the friend drops a group they are not in.
@@ -61,7 +62,10 @@ export function LoanSheet({ people, groups, personId, onSave, onGoToBill, onClos
   const dateError = date === '' ? t.loan.pickDate : null
 
   function save() {
-    if (picked === null) return document.getElementById(`loan-person-${friends[0]!.id}`)?.focus()
+    if (picked === null) {
+      setShowError(true)
+      return document.getElementById(friends[0] ? `loan-person-${friends[0].id}` : 'loan-new-friend')?.focus()
+    }
     if (amountError !== null || dateError !== null || amount === null) {
       setShowError(true)
       document.getElementById(amountError !== null ? 'loan-amount' : 'loan-date')?.focus()
@@ -108,17 +112,55 @@ export function LoanSheet({ people, groups, personId, onSave, onGoToBill, onClos
 
         <div>
           <p id="loan-who">{direction === 'lent' ? t.loan.whoBorrows : t.loan.whoLends}</p>
-          <div className="mt-2 flex flex-wrap gap-2.5" role="group" aria-labelledby="loan-who">
-            {friends.map((person) => (
-              <PersonToggle
-                key={person.id}
-                id={`loan-person-${person.id}`}
-                person={person}
-                selected={picked === person.id}
-                onToggle={() => setPicked(person.id)}
-              />
-            ))}
-          </div>
+          {friends.length > 0 ? (
+            <div className="mt-2 flex flex-wrap gap-2.5" role="group" aria-labelledby="loan-who">
+              {friends.map((person) => (
+                <PersonToggle
+                  key={person.id}
+                  id={`loan-person-${person.id}`}
+                  person={person}
+                  selected={picked === person.id}
+                  onToggle={() => setPicked(person.id)}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="mt-1 text-sm">{t.loan.noFriends}</p>
+          )}
+          {/* A form inside the sheet's dialog: Enter adds the friend, it never saves the loan. */}
+          <form className="mt-2.5 flex flex-wrap items-start gap-2" onSubmit={addFriend}>
+            <label htmlFor="loan-new-friend" className="sr-only">
+              {t.newFriendName}
+            </label>
+            <input
+              id="loan-new-friend"
+              className="field flex-1 basis-40"
+              placeholder={t.newFriendName}
+              autoComplete="off"
+              enterKeyHint="done"
+              value={newName}
+              onChange={(event) => {
+                setNewName(event.target.value)
+                setNameError(null)
+              }}
+            />
+            <button type="submit" className="btn">
+              <UserPlus aria-hidden size={18} />
+              {t.add}
+            </button>
+            {nameError && (
+              <p className="attention basis-full text-sm" role="alert">
+                <TriangleAlert aria-hidden size={16} />
+                <span>{nameError}</span>
+              </p>
+            )}
+          </form>
+          {showError && picked === null && (
+            <p className="attention mt-2 text-sm" role="alert">
+              <TriangleAlert aria-hidden size={16} />
+              <span>{t.loan.pickPerson}</span>
+            </p>
+          )}
         </div>
 
         {groupOptions.length > 0 && (

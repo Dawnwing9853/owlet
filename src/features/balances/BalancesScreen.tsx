@@ -20,6 +20,7 @@ export interface BalancesActions {
   onRepay: (personId: PersonId, amount: Satang) => SaveResult<Repay[]>
   onMarkBillPaid: (billId: string, personId: PersonId) => SaveResult<Repay>
   onSaveLoan: (input: LoanInput) => SaveResult<Loan>
+  onAddPerson: (name: string) => SaveResult<Person>
   onDeleteEntries: (ids: string[]) => SaveResult<null>
   onGoToBill: () => void
   onGoToSettings: () => void
@@ -229,7 +230,10 @@ export function BalancesScreen({ data, active, ...actions }: { data: AppData; ac
               input.lenderId === 'me' ? t.balances.iLent(name, formatBaht(input.amount)) : t.balances.iBorrowed(name, formatBaht(input.amount))
             return change(actions.onSaveLoan(input), text)
           }}
-          onGoToBill={actions.onGoToBill}
+          onAddFriend={(name) => {
+            const result = actions.onAddPerson(name)
+            return result.ok ? { id: result.value.id } : { error: t.bill.addFriendFailed }
+          }}
           onClose={() => setSheet(null)}
         />
       )}

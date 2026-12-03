@@ -247,7 +247,7 @@ export const en: Messages = {
     iRepaid: (name: string, amount: string) => `I repaid ${name} ${amount}`,
     iLent: (name: string, amount: string) => `I lent ${name} ${amount}`,
     iBorrowed: (name: string, amount: string) => `I borrowed ${amount} from ${name}`,
-    emptyPeople: 'Nobody owes anybody yet. Split a bill on the Split bill tab.',
+    emptyPeople: 'Nobody owes anybody yet. Record a loan below, or split a bill.',
     emptyBills: 'No bills shared with friends yet. Split a bill on the Split bill tab.',
     allCleared: 'Every bill is settled',
     clearedBills: (n: number) => (n === 1 ? '1 bill settled' : `${n} bills settled`),
@@ -283,7 +283,8 @@ export const en: Messages = {
   },
   loan: {
     title: 'Record a loan',
-    noFriends: 'No friends yet. You can add them when you split a bill.',
+    noFriends: 'No friends yet. Type a name below.',
+    pickPerson: 'Pick a friend first, or add a new name.',
     direction: 'Who lent to whom',
     lent: 'I lent',
     borrowed: 'I borrowed',

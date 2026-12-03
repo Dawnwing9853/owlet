@@ -243,7 +243,7 @@ export const th = {
     iRepaid: (name: string, amount: string) => `เราคืนเงิน ${name} ${amount}`,
     iLent: (name: string, amount: string) => `เราให้ ${name} ยืม ${amount}`,
     iBorrowed: (name: string, amount: string) => `เรายืมจาก ${name} ${amount}`,
-    emptyPeople: 'ยังไม่มีใครติดใคร หารบิลได้ที่แท็บหารบิล',
+    emptyPeople: 'ยังไม่มีใครติดใคร บันทึกยืมเงินข้างล่าง หรือไปหารบิลก็ได้',
     emptyBills: 'ยังไม่มีบิลที่มีเพื่อนหาร หารบิลได้ที่แท็บหารบิล',
     allCleared: 'ทุกบิลเคลียร์แล้ว',
     clearedBills: (n: number) => `เคลียร์แล้ว ${n} บิล`,
@@ -279,7 +279,8 @@ export const th = {
   },
   loan: {
     title: 'บันทึกยืมเงิน',
-    noFriends: 'ยังไม่มีเพื่อน เพิ่มได้ตอนหารบิล',
+    noFriends: 'ยังไม่มีเพื่อน ใส่ชื่อข้างล่างได้เลย',
+    pickPerson: 'เลือกเพื่อนก่อน หรือเพิ่มชื่อใหม่',
     direction: 'ใครให้ใครยืม',
     lent: 'เราให้ยืม',
     borrowed: 'เราไปยืม',

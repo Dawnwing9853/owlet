@@ -176,6 +176,7 @@ function Ready({
             onRepay={(personId, amount) => keep(repository.recordRepayment(personId, amount, today()))}
             onMarkBillPaid={(billId, personId) => keep(repository.markBillPaid(billId, personId, today()))}
             onSaveLoan={(input) => keep(repository.saveLoan(input))}
+            onAddPerson={(name) => keep(repository.addPerson(name))}
             onDeleteEntries={(ids) => keep(repository.deleteEntries(ids))}
             onGoToBill={() => show('bill')}
             onGoToSettings={() => {
