@@ -202,6 +202,7 @@ Motion says what happened and where it came from; it never makes the owner wait.
 - Only `transform` and `opacity` move. Nothing blocks a tap, and a second tap during a motion is handled at once.
 - `prefers-reduced-motion: reduce` turns all travel and fades off; presses answer with a dimmer colour instead.
 - Not animated yet: sheets and the undo bar leaving (they disappear at once).
+- One playful exception (owner's request, 2026-12-03): tapping the mascot throws 12 coins and notes out of the wallet, up and outwards, then falling (800 ms, longer than the three lengths because a throw needs time to land). Pieces never take taps, at most 3 bursts are on screen, timers clear them. The mascot is decoration: hidden from screen readers and not in the tab order. With reduced motion there is no throw, only the press.
 
 ## UI/UX workflow with skills
 Impeccable's command set changes between versions: run `/impeccable` alone first to see the list, and if a command below is missing, use the closest one and tell me.
@@ -343,3 +344,4 @@ Accounts/login, backend, multi-user sync, multiple currencies, receipt OCR, noti
 | 2026-12-03 | The mascot (`mascot.svg`, 96px, centred, decorative) sits above the one-line text of every empty state: ยอดค้าง (both tabs), ประวัติ, กลุ่ม, รายชื่อ and an empty month in สรุป. Shared component `src/ui/EmptyState.tsx`. | P6 "owl in the details". My reading: only empty states, nowhere else. |
 | 2026-12-03 | "Coin-gold numbers" is read as a 2px coin-gold underline under the bill's grand total (หารบิล pinned bar). Gold stays a shape: amounts keep ink, rust or olive, and `gold-text` keeps meaning "needs attention". | P6 scope, read within DESIGN.md's "Gold Is Never Text" and status-colour rules. Owner to confirm. |
 | 2026-12-03 | `npx impeccable@4.11.1 detect` on P6: 0 findings on `src/` and on the built app; `cream-palette` on `dist/index.html` (the pinned page background) added to the ignore list with the same reason. | Owner approved the download on a card. |
+| 2026-12-03 | Tapping the mascot throws coins and notes out of its wallet (`src/ui/Mascot.tsx`, `src/ui/moneyBurst.ts`, `.burst-piece` in `src/index.css`); the pieces reuse the coin and note drawn in `mascot.svg`. An exception to "no decorative motion", empty states only, off with reduced motion. | Owner's request. |

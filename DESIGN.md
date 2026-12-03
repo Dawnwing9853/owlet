@@ -102,7 +102,7 @@ The app icon, favicon and mascot exist (`public/icons/`, chosen by the owner on 
 - Flat surfaces, divided by lines and space. The receipt is the one lifted object.
 - Thai interface text in Mitr; every digit in Noto Sans Thai.
 - 44px targets, 16px inputs.
-- No decorative motion.
+- No decorative motion, with one exception: tapping the mascot throws coins and notes (owner's request).
 
 The values live in `src/index.css`; fonts in `src/ui/fonts.css`. If this file and the code disagree, the code is right.
 
@@ -240,3 +240,5 @@ Centred title and date, then items with who shared each (indented under the item
 ## Motion (P3, written by the agent; wording to be confirmed by the owner)
 
 Three lengths and two curves, defined in `src/index.css`: press `--dur-press` 100 ms, arrive `--dur-in` 220 ms, leave `--dur-out` 150 ms; `--ease-out` for arriving, `--ease-in` for leaving. Only `transform` and `opacity` move. Rules and exceptions are in docs/SPEC.md, Motion.
+
+The one decorative motion: tapping the mascot (`src/ui/Mascot.tsx`) throws 12 coins and notes from its wallet, the same coin and note as in `mascot.svg`, over 800 ms. Off with reduced motion.
